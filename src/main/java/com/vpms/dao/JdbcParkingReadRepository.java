@@ -53,10 +53,14 @@ public final class JdbcParkingReadRepository implements ParkingReadRepository {
     public List<ParkingSlot> slotsFor(long userId, long locationId) throws SQLException {
         try (var connection = connections.openConnection();
              var statement = connection.prepareStatement("""
-                     SELECT s.slot_id, s.slot_code, s.category_id, c.code AS category_code, s.availability
+                     SELECT s.slot_id, s.slot_code, s.category_id, c.code AS category_code, s.availability,
+                            COALESCE(p.maximum_stay_hours IS NOT NULL AND
+                              TIMESTAMPDIFF(MICROSECOND, p.entry_at, UTC_TIMESTAMP(6)) >
+                              p.maximum_stay_hours * 3600000000, FALSE) AS overdue
                      FROM v_slot_availability s
                      JOIN parking_location l ON l.location_id = s.location_id
                      JOIN vehicle_category c ON c.category_id = s.category_id
+                     LEFT JOIN parking_session p ON p.session_id = s.session_id
                      CROSS JOIN app_user u WHERE
                      """ + ACCESS + " AND l.location_id = ? ORDER BY s.slot_code")) {
             statement.setLong(1, userId);
@@ -66,7 +70,7 @@ public final class JdbcParkingReadRepository implements ParkingReadRepository {
                 while (rows.next()) slots.add(new ParkingSlot(rows.getLong("slot_id"),
                         rows.getString("slot_code"), rows.getInt("category_id"),
                         VehicleCategory.valueOf(rows.getString("category_code")),
-                        ParkingSlot.Availability.valueOf(rows.getString("availability"))));
+                        ParkingSlot.Availability.valueOf(rows.getString("availability")), rows.getBoolean("overdue")));
                 return List.copyOf(slots);
             }
         }

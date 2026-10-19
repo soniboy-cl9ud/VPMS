@@ -3,6 +3,9 @@
 A Java 21, Maven, JavaFX and MySQL college project. The current milestone adds
 Admin/Employee login, local password setup and a location-scoped slot dashboard
 with persistent vehicle-to-slot assignment, checkout and saved parking bills.
+The current overstay milestone adds a 12-hour limit and INR 50 per started extra
+hour, separate from normal parking charges. **Existing users must install the
+[overstay database migration](docs/OVERSTAY.md) before running this version.**
 
 See [confirmed requirements and delivery scope](docs/REQUIREMENTS.md) for the
 20 October 2026 deadline and remaining acceptance work.
@@ -25,6 +28,8 @@ See [slot assignment and capacity](docs/CHECKIN.md).
 For departure, select an OCCUPIED slot, review the vehicle and estimate, then
 **Confirm checkout**. The saved charge opens under **Parking bills** and the slot
 is freed. See [checkout and billing](docs/CHECKOUT.md).
+Overdue visits show a fine estimate; checkout saves the automatic fine and bill
+atomically. See [overstay policy and upgrade](docs/OVERSTAY.md).
 
 See [Windows setup and milestone commit](docs/SETUP.md) for JDK/Maven configuration,
 private database settings, schema installation and verification steps.

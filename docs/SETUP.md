@@ -2,6 +2,8 @@
 
 The current application now opens a sign-in screen. Once the database connection
 is configured, follow [application password setup and dashboard verification](LOGIN.md).
+The current application requires schema 1.1.0. Existing installations should follow
+the [overstay upgrade instructions](OVERSTAY.md); do not recreate the database.
 
 ## 1. Use the existing repository
 

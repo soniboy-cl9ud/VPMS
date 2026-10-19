@@ -32,8 +32,8 @@ public final class BillsPane extends VBox {
         table.setPlaceholder(new Label("No bills for this location."));
         column("Bill #", bill -> Long.toString(bill.billId()));
         column("Vehicle", ParkingBill::registrationNumber);
-        column("Total INR", bill -> BillText.money(bill.amount()));
-        column("Due INR", bill -> BillText.money(bill.outstandingAmount()));
+        column("Total INR", bill -> BillText.money(bill.totalCharges()));
+        column("Due INR", bill -> BillText.money(bill.totalOutstanding()));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         details.setId("bill-details");
         details.setEditable(false); details.setWrapText(true); details.setPrefRowCount(12);
@@ -41,14 +41,14 @@ public final class BillsPane extends VBox {
         table.getSelectionModel().selectedItemProperty().addListener((observable, old, bill) -> {
             details.setText(bill == null ? "" : BillText.format(bill));
             summary.setText(bill == null ? "" : "Bill #" + bill.billId() + " • " + bill.registrationNumber()
-                    + " • Charge INR " + BillText.money(bill.amount())
-                    + " • Outstanding INR " + BillText.money(bill.outstandingAmount()));
+                    + " • Parking + overstay INR " + BillText.money(bill.totalCharges())
+                    + " • Outstanding INR " + BillText.money(bill.totalOutstanding()));
         });
         refresh.setId("bills-refresh");
         refresh.setOnAction(event -> refresh());
         status.setId("bills-status"); status.setWrapText(true);
         summary.setId("bill-summary"); summary.setWrapText(true);
-        Label help = new Label("Select a bill to view its saved charge and balance. Checkout does not record payment.");
+        Label help = new Label("Totals include parking and automatic overstay fines. Select a bill for the breakdown. Checkout does not record payment.");
         help.setWrapText(true);
         HBox body = new HBox(16, table, details);
         HBox.setHgrow(table, Priority.ALWAYS); HBox.setHgrow(details, Priority.ALWAYS);
@@ -92,8 +92,8 @@ public final class BillsPane extends VBox {
             if (version != request) return;
             refresh.setDisable(false);
             table.getItems().setAll(bills);
-            BigDecimal due = bills.stream().map(ParkingBill::outstandingAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-            status.setText(bills.size() + " parking bills • Outstanding parking charges: INR " + BillText.money(due));
+            BigDecimal due = bills.stream().map(ParkingBill::totalOutstanding).reduce(BigDecimal.ZERO, BigDecimal::add);
+            status.setText(bills.size() + " parking bills • Outstanding parking + overstay: INR " + BillText.money(due));
             if (!bills.isEmpty()) table.getSelectionModel().select(bills.stream()
                     .filter(bill -> bill.billId() == selected).findFirst().orElse(bills.getFirst()));
             else details.clear();

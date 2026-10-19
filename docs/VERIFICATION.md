@@ -91,6 +91,30 @@ initial seed occupancy.
 
 Successful new checkout transactions in automated tests use a synthetic backend
 or JDBC stand-in. No active user vehicle was checked out by the tests. The first
-successful real checkout/bill is the user's remaining interactive acceptance step
-in [CHECKOUT.md](CHECKOUT.md). Payment collection, fine/waiver screens and reports
-remain future work.
+successful real checkout/bill was subsequently confirmed by the user. Payment
+collection, fine/waiver screens and reports remain future work.
+
+## Overstay milestone — 20 October 2026
+
+Build `0.5.0-SNAPSHOT` passed **94 tests, 0 failures, 0 errors, 0 skipped** with
+desktop, database and overstay opt-ins enabled. The database checks used a fresh,
+isolated MySQL 8.4.11 instance with networking disabled, accessed over a unique
+Windows named pipe using a generated runtime account. The user's MySQL84 database
+and private runtime settings were not changed.
+
+SQL assertions passed for baseline seed totals and permission rejections, repeated
+migration, preservation of legacy visits/money, eight duration boundaries, rejection
+of duplicate checkout, slot release, entry-time policy snapshots, custom intervals,
+fine payment/waiver balance, legacy exemption, unique automatic fine enforcement,
+transaction rollback on a fine failure and automatic-fine audit entries.
+
+Java checks cover exact 12/13-hour and microsecond boundaries, custom decimal
+rates/intervals, legacy exemption, combined parking/fine preview, fine paid/waived/due
+mapping, permission filtering, overdue occupancy and combined bill status. The
+synthetic JavaFX workflow includes an overdue preview, final separate fine, combined
+amount due and freed slot, alongside earlier login/assignment/checkout scenarios.
+Overstay preview and bill screenshots were visually inspected.
+
+The migration still needs to be run by the user with the schema-owner password on
+the existing database. The upgraded application's real login, new-entry policy and
+legacy exemption require interactive acceptance afterward; see [OVERSTAY.md](OVERSTAY.md).

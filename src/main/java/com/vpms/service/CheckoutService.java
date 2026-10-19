@@ -26,7 +26,9 @@ public final class CheckoutService {
                 .orElseThrow(() -> new CheckoutException("This slot no longer has an active visit. Refresh the dashboard."));
         var visit = snapshot.visit();
         return new CheckoutPreview(visit, snapshot.serverTime(), BillingPolicy.startedHours(visit.enteredAt(), snapshot.serverTime()),
-                BillingPolicy.estimate(visit.enteredAt(), snapshot.serverTime(), visit.hourlyRate()));
+                BillingPolicy.estimate(visit.enteredAt(), snapshot.serverTime(), visit.hourlyRate()),
+                OverstayPolicy.intervals(visit.enteredAt(), snapshot.serverTime(), visit.overstayTerms()),
+                OverstayPolicy.estimate(visit.enteredAt(), snapshot.serverTime(), visit.overstayTerms()));
     }
 
     public List<ParkingBill> bills(AuthenticatedUser user, long locationId) throws SQLException {

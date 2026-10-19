@@ -25,6 +25,7 @@ public final class JdbcVpmsBackend implements VpmsBackend {
     @Override
     public AuthenticatedUser login(String username, char[] password) throws Exception {
         try {
+            if (!DatabaseHealthCheck.check()) throw new SchemaUpdateRequiredException();
             return new AuthenticationService(new JdbcUserRepository(
                     new ConnectionFactory(DatabaseConfig.load())), Hashes.INSTANCE).login(username, password);
         } finally {

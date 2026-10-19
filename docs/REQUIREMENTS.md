@@ -30,6 +30,10 @@ for the detailed data model, business rules and installation sequence.
 - Authenticate employee and admin roles, applying role and location permissions.
 - Manage parking slots and parking sessions, including check-in and check-out.
 - Calculate parking fees and record payments, fines and outstanding balances.
+- For mall-style parking, default to a 12-hour limit followed by INR 50 per started
+  extra hour in addition to normal parking fees (confirmed 20 October 2026). Capture
+  the policy at entry, preserve pre-policy visits, show overdue occupancy, and save
+  the final automatic fine once at checkout. See [overstay policy](OVERSTAY.md).
 - Allow an employee to request a fine waiver and an admin to approve or reject it;
   an employee cannot approve their own requested waiver through the employee role.
 - Simulate multiple named locations in one local database, with shared vehicle
@@ -46,7 +50,9 @@ The current login milestone adds bcrypt application password provisioning,
 Admin/Employee authentication and a location-scoped slot dashboard with refresh
 and logout. The subsequent [assignment milestone](CHECKIN.md) adds selected-slot
 check-in. The [checkout milestone](CHECKOUT.md) adds confirmed departure and persistent
-parking bills. Payments, fine/waiver and reporting screens remain pending.
+parking bills. The [overstay milestone](OVERSTAY.md) adds overdue visibility and
+automatic recurring-interval fine calculation. Payments, manual fine/waiver and
+reporting screens remain pending.
 
 On 19 October 2026 local inspection confirmed Temurin 21.0.12.1, Maven 3.10.0,
 MySQL Server 8.4.11 with the MySQL84 service running, VS Code 1.142.0 and Git

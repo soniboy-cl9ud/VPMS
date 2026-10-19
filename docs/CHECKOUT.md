@@ -1,5 +1,9 @@
 # Checkout and saved parking bills
 
+The current version also applies the [12-hour overstay policy](OVERSTAY.md).
+Install that database migration before running the upgraded application. Bills now
+show parking charges and the separate automatic overstay fine, with combined due.
+
 ## Workflow
 
 1. Close the old window and start the current application with `mvn javafx:run`.

@@ -20,12 +20,23 @@ public final class BillText {
                 + "\nTotal parking charge: INR " + money(bill.amount())
                 + "\nPaid: INR " + money(bill.paidAmount())
                 + "\nOutstanding: INR " + money(bill.outstandingAmount())
-                + "\nStatus: " + (bill.outstandingAmount().signum() == 0 ? "PAID" : "PAYMENT DUE")
+                + "\n" + overstay(bill)
+                + "\nCombined outstanding: INR " + money(bill.totalOutstanding())
+                + "\nStatus (parking + overstay): " + (bill.totalOutstanding().signum() == 0 ? "PAID" : "PAYMENT DUE")
                 + "\n\nLocation: " + bill.locationName()
                 + "\nVehicle: " + bill.registrationNumber() + "    Slot: " + bill.slotCode()
                 + "\nParking session: #" + bill.sessionId()
                 + "\nEntry: " + time(bill.enteredAt()) + "\nExit: " + time(bill.exitedAt())
                 + "\nBilled hours: " + bill.billedHours() + "    Rate/hour: INR " + money(bill.hourlyRate())
-                + "\n\nParking charge only; fines are accounted for separately.";
+                + "\n\nParking and overstay are separate payment targets. Other fines are not included here.";
+    }
+
+    private static String overstay(ParkingBill bill) {
+        var fine = bill.overstayFine();
+        if (fine == null) return "Overstay fine: INR 0.00";
+        return "Overstay fine #" + fine.fineId() + ": INR " + money(fine.amount())
+                + " (" + fine.intervals() + " started extra intervals)"
+                + "\nFine paid: INR " + money(fine.paid()) + "    Waived: INR " + money(fine.waived())
+                + "\nFine outstanding: INR " + money(fine.outstanding());
     }
 }

@@ -3,6 +3,7 @@ package com.vpms.controller;
 import com.vpms.model.*;
 import com.vpms.service.AuthenticationException;
 import com.vpms.service.CheckInException;
+import com.vpms.service.SchemaUpdateRequiredException;
 import com.vpms.service.VpmsBackend;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -70,7 +71,8 @@ public final class ApplicationController implements AutoCloseable {
                 signedIn = user;
                 showDashboard();
             }, failure -> {
-                status.setText(failure instanceof AuthenticationException
+                status.setText(failure instanceof SchemaUpdateRequiredException ? failure.getMessage()
+                        : failure instanceof AuthenticationException
                         ? "Invalid username or password. Accounts without a configured password cannot sign in."
                         : "Sign-in could not reach the database. Check private settings and MySQL permissions.");
                 login.setDisable(false);
@@ -84,8 +86,8 @@ public final class ApplicationController implements AutoCloseable {
             check.setDisable(true);
             status.setText("Checking database…");
             run(backend::checkDatabase, available -> {
-                status.setText(available ? "Connected. VPMS schema 1.0.0 is available."
-                        : "Connected, but the expected schema version is missing.");
+                status.setText(available ? "Connected. VPMS schema 1.1.0 is available."
+                        : "Database update required. Follow docs/OVERSTAY.md to install schema 1.1.0.");
                 check.setDisable(false);
             }, failure -> {
                 status.setText("Connection check failed. Review private configuration and database permissions.");
@@ -186,7 +188,8 @@ public final class ApplicationController implements AutoCloseable {
         TableColumn<ParkingSlot, String> categoryColumn = new TableColumn<>("Vehicle category");
         categoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().category().getDisplayName()));
         TableColumn<ParkingSlot, String> availabilityColumn = new TableColumn<>("Status");
-        availabilityColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().availability().name()));
+        availabilityColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().availability().name()
+                + (cell.getValue().overdue() ? " • OVERDUE" : "")));
         table.getColumns().add(slotColumn);
         table.getColumns().add(categoryColumn);
         table.getColumns().add(availabilityColumn);
@@ -272,7 +275,8 @@ public final class ApplicationController implements AutoCloseable {
                 counts.setText("Total: " + slots.size() + "   Available: "
                         + count(slots, ParkingSlot.Availability.AVAILABLE) + "   Occupied: "
                         + count(slots, ParkingSlot.Availability.OCCUPIED) + "   Disabled: "
-                        + count(slots, ParkingSlot.Availability.DISABLED));
+                        + count(slots, ParkingSlot.Availability.DISABLED)
+                        + "   Overdue: " + slots.stream().filter(ParkingSlot::overdue).count());
                 status.setText("Current database availability. Refresh to reload.");
             }, failure -> { if (request == slotRequest) readFailure.accept(failure); });
         };

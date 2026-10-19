@@ -28,6 +28,7 @@ public final class CheckoutPane extends VBox {
         Label title = new Label("Checkout");
         title.getStyleClass().add("heading");
         details.setId("checkout-preview"); details.setWrapText(true);
+        details.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         status.setId("checkout-status"); status.setWrapText(true);
         confirm.setId("checkout-confirm"); confirm.setDisable(true);
         getChildren().addAll(title, details, confirm, status);
@@ -47,7 +48,9 @@ public final class CheckoutPane extends VBox {
                 status.setText((result.recoveredExistingBill() ? "Existing checkout recovered. " : "Checkout complete. ")
                         + "Bill #" + result.billId() + ". "
                         + result.bill().map(bill -> "Parking charge INR " + BillText.money(bill.amount())
-                                + "; outstanding INR " + BillText.money(bill.outstandingAmount()) + ".")
+                                + "; overstay fine INR " + BillText.money(bill.overstayFine() == null
+                                        ? java.math.BigDecimal.ZERO : bill.overstayFine().amount())
+                                + "; combined outstanding INR " + BillText.money(bill.totalOutstanding()) + ".")
                                 .orElse("Open Parking bills and refresh to view the saved charge."));
                 completed.accept(selectedLocation, result);
             }, failure -> {
@@ -84,6 +87,8 @@ public final class CheckoutPane extends VBox {
                     + "\nRate/hour: INR " + BillText.money(visit.hourlyRate())
                     + "\nStarted hours: " + loaded.billedHours()
                     + "\nEstimated parking charge: INR " + BillText.money(loaded.estimatedAmount())
+                    + "\n" + overstayText(loaded)
+                    + "\nEstimated parking + overstay: INR " + BillText.money(loaded.estimatedTotal())
                     + "\n\nEstimate only. Final charge uses the actual checkout time. "
                             + "Minimum one hour; started hours round up.");
             updateButton();
@@ -95,4 +100,16 @@ public final class CheckoutPane extends VBox {
     }
 
     private void updateButton() { confirm.setDisable(preview == null || writing.get()); }
+
+    private static String overstayText(CheckoutPreview preview) {
+        var terms = preview.visit().overstayTerms();
+        if (terms == null) return "Overstay policy: exempt (visit began before policy installation).";
+        return "Stay limit: " + terms.maximumHours() + " hours"
+                + "\nOverstay: INR " + BillText.money(terms.finePerInterval())
+                + (terms.intervalMinutes() == 60 ? " per started extra hour"
+                        : " per started extra " + terms.intervalMinutes() + "-minute interval")
+                + "\n" + (preview.overstayIntervals() > 0 ? "OVERDUE • " : "")
+                + "Estimated overstay fine: INR " + BillText.money(preview.estimatedFine())
+                + " (" + preview.overstayIntervals() + " intervals)";
+    }
 }

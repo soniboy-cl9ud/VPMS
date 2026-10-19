@@ -1,5 +1,14 @@
 # VPMS database v1.0
 
+The original schema remains the 1.0.0 baseline. Current Java versions require
+the additive [schema 1.1.0 overstay migration](migrations/001_overstay.sql).
+Existing users: follow [upgrade instructions](../docs/OVERSTAY.md), without rerunning
+the baseline or seed. Defaults are 12 hours and INR 50 per started extra hour.
+New sessions snapshot the location policy; pre-migration sessions are exempt.
+Automatic fines, their audit records and checkout commit or roll back together.
+The fine ledger remains separate from parking bills and supports existing payments
+and waivers. The old seed/test scripts below describe baseline installation.
+
 One Java/JDBC desktop application, one MySQL database, multiple named demo parking locations. This is a local simulation, with one shared vehicle catalogue and history; it does not connect independent installations. Money is INR throughout. Use MySQL 8.4 LTS; the minimum is 8.0.16 because older versions do not enforce CHECK constraints.
 
 ## Install and demo

@@ -148,6 +148,31 @@ class UiSmokeTest {
             until(() -> label("dashboard-counts").contains("Disabled: 1"));
             fx(() -> { ((TabPane) node("dashboard-tabs")).getSelectionModel().select(1); return null; });
             until(() -> node("bill-details") instanceof TextArea text && text.getText().contains("BILL #501"));
+            fx(() -> {
+                backend.overstayMode = true;
+                backend.assigned.add(2L);
+                ((TabPane) node("dashboard-tabs")).getSelectionModel().select(0);
+                click("dashboard-refresh");
+                return null;
+            });
+            until(() -> label("dashboard-counts").contains("Overdue: 1"));
+            fx(() -> { slots().getSelectionModel().select(0); return null; });
+            until(() -> label("checkout-preview").contains("Estimated overstay fine: INR 100.00"));
+            fx(() -> {
+                assertTrue(label("checkout-preview").contains("OVERDUE"));
+                assertTrue(label("checkout-preview").contains("Estimated parking + overstay: INR 380.00"));
+                assertEquals(ParkingSlot.Availability.OCCUPIED, slots().getItems().getFirst().availability());
+                return null;
+            });
+            capture("overstay-preview");
+            fx(() -> { click("checkout-confirm"); return null; });
+            until(() -> node("bill-details") instanceof TextArea text
+                    && text.getText().contains("Overstay fine #601: INR 100.00"));
+            fx(() -> {
+                assertTrue(((TextArea) node("bill-details")).getText().contains("Combined outstanding: INR 380.00"));
+                return null;
+            });
+            capture("overstay-bill");
             fx(() -> { click("dashboard-logout"); return null; });
             fx(() -> {
                 assertEquals("", ((TextField) node("login-username")).getText());
@@ -236,6 +261,7 @@ class UiSmokeTest {
         volatile boolean rejectCheckoutOnce;
         volatile boolean holdCheckout;
         volatile int checkoutCalls;
+        volatile boolean overstayMode;
         final CountDownLatch checkoutStarted = new CountDownLatch(1);
         final CountDownLatch checkoutRelease = new CountDownLatch(1);
         final java.util.Map<Long, ParkingBill> savedBills = new ConcurrentHashMap<>();
@@ -265,7 +291,8 @@ class UiSmokeTest {
                 finished.countDown();
             }
             return List.of(new ParkingSlot(1, "B-01", 1, VehicleCategory.TWO_WHEELER, assigned.contains(location)
-                    ? ParkingSlot.Availability.OCCUPIED : ParkingSlot.Availability.AVAILABLE),
+                    ? ParkingSlot.Availability.OCCUPIED : ParkingSlot.Availability.AVAILABLE,
+                    overstayMode && location == 2 && assigned.contains(location)),
                     new ParkingSlot(2, "C-01", 2, VehicleCategory.LIGHT_FOUR_WHEELER, location == 1
                             ? ParkingSlot.Availability.OCCUPIED : ParkingSlot.Availability.DISABLED));
         }
@@ -281,7 +308,10 @@ class UiSmokeTest {
         public CheckoutPreview checkoutPreview(AuthenticatedUser user, long location, long slot) throws Exception {
             if (!assigned.contains(location)) throw new CheckoutException("No active visit.");
             var entry = java.time.Instant.parse("2026-10-19T06:00:00Z");
-            var visit = new ParkingVisit(99, location, slot, "B-01", "MH12AB1234", entry, new java.math.BigDecimal("20.00"));
+            var visit = new ParkingVisit(99, location, slot, "B-01", "MH12AB1234", entry, new java.math.BigDecimal("20.00"),
+                    overstayMode ? new OverstayTerms(12, 60, new java.math.BigDecimal("50.00")) : null);
+            if (overstayMode) return new CheckoutPreview(visit, entry.plusSeconds(13*3600+60), 14,
+                    new java.math.BigDecimal("280.00"), 2, new java.math.BigDecimal("100.00"));
             return new CheckoutPreview(visit, entry.plusSeconds(1800), 1, new java.math.BigDecimal("20.00"));
         }
         public CheckoutResult checkOut(AuthenticatedUser user, long location, long slot, long expectedSession) throws Exception {
@@ -291,11 +321,14 @@ class UiSmokeTest {
             assertEquals(99, expectedSession);
             assigned.remove(location);
             var entry = java.time.Instant.parse("2026-10-19T06:00:00Z");
-            var bill = new ParkingBill(501, expectedSession, location, slot, "Synthetic Market", "B-01", "MH12AB1234",
-                    entry, entry.plusSeconds(2400), 1, new java.math.BigDecimal("20.00"), new java.math.BigDecimal("20.00"),
-                    java.math.BigDecimal.ZERO, new java.math.BigDecimal("20.00"));
+            var amount = new java.math.BigDecimal(overstayMode ? "280.00" : "20.00");
+            var bill = new ParkingBill(overstayMode ? 502 : 501, expectedSession, location, slot, "Synthetic Market", "B-01", "MH12AB1234",
+                    entry, entry.plusSeconds(overstayMode ? 13*3600+60 : 2400), overstayMode ? 14 : 1,
+                    new java.math.BigDecimal("20.00"), amount, java.math.BigDecimal.ZERO, amount,
+                    overstayMode ? new OverstayFine(601, 2, new java.math.BigDecimal("100.00"),
+                            java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO, new java.math.BigDecimal("100.00")) : null);
             savedBills.put(location, bill);
-            return new CheckoutResult(501, expectedSession, java.util.Optional.of(bill), false);
+            return new CheckoutResult(bill.billId(), expectedSession, java.util.Optional.of(bill), false);
         }
         public List<ParkingBill> bills(AuthenticatedUser user, long location) {
             return savedBills.containsKey(location) ? List.of(savedBills.get(location)) : List.of();

@@ -37,6 +37,19 @@ class CheckoutServiceTest {
     }
 
     @Test
+    void overduePreviewAddsFineToNormalParkingWithoutSavingAnyCharge() throws Exception {
+        Fake fake = new Fake();
+        fake.terms = new OverstayTerms(12, 60, new BigDecimal("50.00"));
+        fake.seconds = 13*3600+1;
+        var preview = service(fake).preview(actor, 10, 101);
+        assertEquals(2, preview.overstayIntervals());
+        assertEquals(new BigDecimal("100.00"), preview.estimatedFine());
+        assertEquals(new BigDecimal("560.00"), preview.estimatedAmount());
+        assertEquals(new BigDecimal("660.00"), preview.estimatedTotal());
+        assertEquals(0, fake.writes);
+    }
+
+    @Test
     void unassignedLocationAndInactiveActorCannotCheckoutOrReadBills() {
         Fake fake = new Fake();
         assertThrows(SecurityException.class, () -> service(fake).checkout(actor, 99, 101, 44));
@@ -130,6 +143,8 @@ class CheckoutServiceTest {
         boolean userActive = true, locationActive = true, failDetailAfterCommit;
         long activeSession = 44, lastActor;
         int writes;
+        long seconds = 3600;
+        OverstayTerms terms;
         ParkingBill bill;
         SQLException failureBeforeCommit, failureAfterCommit;
         final Instant entry = Instant.parse("2026-10-19T06:00:00Z");
@@ -140,7 +155,7 @@ class CheckoutServiceTest {
         public List<ParkingSlot> slotsFor(long userId, long locationId) { return List.of(); }
         public Optional<VisitSnapshot> activeVisit(long user, long location, long slot) {
             return activeSession == 0 ? Optional.empty() : Optional.of(new VisitSnapshot(new ParkingVisit(activeSession,
-                    10, 101, "C-01", "MH12AB1234", entry, new BigDecimal("40.00")), entry.plusSeconds(3600).plusNanos(1000)));
+                    10, 101, "C-01", "MH12AB1234", entry, new BigDecimal("40.00"), terms), entry.plusSeconds(seconds).plusNanos(1000)));
         }
         public Optional<ParkingBill> billForSession(long user, long session) throws SQLException {
             if (failDetailAfterCommit && bill != null) throw new SQLException("Synthetic detail failure", "08S01");
