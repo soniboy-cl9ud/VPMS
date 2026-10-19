@@ -1,7 +1,8 @@
 # Admin/Employee login and parking dashboard
 
-This milestone adds application authentication, password provisioning and read-only
-slot availability. It does not yet check vehicles in/out or collect payments.
+The login milestone adds application authentication, password provisioning and
+slot visibility. The current version also supports [vehicle-to-slot assignment](CHECKIN.md).
+Checkout and payment screens are still pending.
 The existing database schema and seed data remain compatible; do not reinstall them.
 
 ## Start
@@ -63,7 +64,8 @@ The implementation uses the library's [OpenBSDBCrypt API](https://downloads.boun
   is disabled or has an unconfigured password.
 - Use Refresh to reload current assignments and slots. A user disabled after login
   cannot reload dashboard data. Assignment/role changes are read from the database.
-- The collapsible vehicle validator remains a demonstration; it does not save vehicles.
+- The assignment form uses the selected slot's category to validate and save the
+  vehicle registration. See CHECKIN.md before testing an actual entry.
 
 Passwords are case-sensitive. Usernames follow the existing MySQL username column's
 case-insensitive collation. There is no role selector on login: role and user ID
@@ -82,8 +84,9 @@ mvn "-Dvpms.db.tests=true" verify
 mvn "-Dvpms.ui.tests=true" verify
 ```
 
-Database checks only SELECT data using the private runtime configuration; they do
-not provision passwords or change data. UI checks use synthetic records and passwords,
+Database checks use the private runtime configuration. They read data and verify
+that an unassigned-location CALL is rejected before any record is changed. They do
+not provision passwords or park test vehicles. UI checks use synthetic records and passwords,
 exercise setup/sign-in, role-specific dashboards and logout during an in-flight read,
 and save synthetic screenshots under ignored `target/ui-smoke/`.
 

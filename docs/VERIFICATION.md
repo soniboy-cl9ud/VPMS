@@ -30,13 +30,36 @@ setup and dashboard screenshots were inspected for layout. Screenshots are gener
 under ignored `target/ui-smoke/`. The UI test's JavaFX classpath warning is expected
 in this non-modular test harness; the workflow completed successfully.
 
-## Still requires the user's interactive check
+## Login milestone interactive follow-up
 
 The password-update query was tested with a JDBC stand-in; it was **not executed
 against the user's live database**. No application-user hashes were changed by this
-work. Use the setup screen with the MySQL schema-owner credentials to provision
-`admin`, `campus.staff` and `market.staff`, then demonstrate actual sign-in, switching
-locations and logout against MySQL using [LOGIN.md](LOGIN.md).
+work. The user subsequently provisioned the application passwords, demonstrated
+the real Admin dashboard and confirmed that both employee location restrictions
+work through the application on 19 October 2026.
 
-Parking check-in/out, billing, payment, fine/waiver and reporting UI workflows remain
-future work. These test results do not establish completion of those requirements.
+These login test results do not establish completion of later parking, financial
+or reporting requirements.
+
+## Slot-assignment milestone 0.3.0
+
+The assignment build passed **50 tests, 0 failures, 0 errors, 0 skipped** with both
+opt-in desktop/database checks enabled. This includes seven check-in service tests,
+four callable-statement/retry tests and a second live database test, in addition to
+the earlier coverage. The desktop smoke workflow now covers selecting an available
+slot, refusing a disabled slot, invalid registration, a raced slot rejection,
+successful assignment, receipt/fine warning, refreshed occupancy and disabled
+navigation while a write is in progress. Its synthetic dashboard screenshot was
+visually checked.
+
+The live CALL test verifies that the runtime account can invoke `sp_check_in` and
+that cross-location employee access is rejected with SQLSTATE 45000. It confirms
+unchanged parking-session and audit counts afterward. The restricted runtime role
+requires Connector/J's `noAccessToProcedureBodies=true`, which is set in Java; no
+database grants were expanded. Additional reads verify cross-location fine warnings.
+
+Successful assignments in automated tests use synthetic repositories/JDBC stand-ins.
+No successful test entry was inserted into the user's live database. The first
+successful real assignment remains an interactive acceptance step described in
+[CHECKIN.md](CHECKIN.md). Checkout, payment, fine/waiver and report screens remain
+future work.

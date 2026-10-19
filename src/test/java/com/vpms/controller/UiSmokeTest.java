@@ -57,6 +57,48 @@ class UiSmokeTest {
                 return null;
             });
             until(() -> label("dashboard-counts").contains("Disabled: 1"));
+            fx(() -> {
+                assertTrue(((Button) node("checkin-assign")).isDisabled());
+                slots().getSelectionModel().select(1); // Disabled slot must not accept a vehicle.
+                assertTrue(((TextField) node("checkin-registration")).isDisabled());
+                slots().getSelectionModel().select(0);
+                assertFalse(((TextField) node("checkin-registration")).isDisabled());
+                ((TextField) node("checkin-registration")).setText("ABC");
+                click("checkin-assign");
+                return null;
+            });
+            until(() -> label("checkin-status").startsWith("Use 4"));
+            fx(() -> {
+                backend.rejectNext = true;
+                ((TextField) node("checkin-registration")).setText("mh-12-ab-1234");
+                click("checkin-assign");
+                return null;
+            });
+            until(() -> label("checkin-status").startsWith("Slot no longer available"));
+            until(() -> label("dashboard-status").startsWith("Current database"));
+            fx(() -> {
+                slots().getSelectionModel().select(0);
+                ((TextField) node("checkin-registration")).setText("mh-12-ab-1234");
+                backend.holdWrite = true;
+                click("checkin-assign");
+                return null;
+            });
+            assertTrue(backend.writeStarted.await(10, TimeUnit.SECONDS));
+            fx(() -> {
+                assertTrue(((Button) node("dashboard-logout")).isDisabled());
+                assertTrue(((ComboBox<?>) node("dashboard-locations")).isDisabled());
+                assertTrue(((Button) node("checkin-assign")).isDisabled());
+                return null;
+            });
+            backend.writeRelease.countDown();
+            until(() -> label("checkin-status").startsWith("Assigned MH12AB1234 to B-01"));
+            until(() -> label("dashboard-counts").contains("Occupied: 1"));
+            fx(() -> {
+                assertTrue(label("checkin-status").contains("Outstanding fines"));
+                assertEquals("", ((TextField) node("checkin-registration")).getText());
+                assertTrue(((Button) node("checkin-assign")).isDisabled());
+                return null;
+            });
             capture("dashboard");
             fx(() -> { click("dashboard-logout"); return null; });
             fx(() -> {
@@ -74,6 +116,7 @@ class UiSmokeTest {
             assertTrue(backend.started.await(10, TimeUnit.SECONDS));
             fx(() -> { click("dashboard-logout"); return null; });
             backend.release.countDown();
+            backend.writeRelease.countDown();
             assertTrue(backend.finished.await(10, TimeUnit.SECONDS));
             Thread.sleep(150);
             fx(() -> {
@@ -90,6 +133,8 @@ class UiSmokeTest {
     }
 
     private Node node(String id) { return stage.getScene().lookup("#" + id); }
+    @SuppressWarnings("unchecked")
+    private TableView<ParkingSlot> slots() { return (TableView<ParkingSlot>) node("dashboard-slots"); }
     private String label(String id) {
         Node found = node(id);
         return found instanceof Label value ? value.getText() : "";
@@ -137,6 +182,11 @@ class UiSmokeTest {
 
     private static final class FakeBackend implements VpmsBackend {
         volatile boolean block;
+        volatile boolean rejectNext;
+        volatile boolean holdWrite;
+        final java.util.Set<Long> assigned = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        final CountDownLatch writeStarted = new CountDownLatch(1);
+        final CountDownLatch writeRelease = new CountDownLatch(1);
         final CountDownLatch started = new CountDownLatch(1);
         final CountDownLatch release = new CountDownLatch(1);
         final CountDownLatch finished = new CountDownLatch(1);
@@ -159,11 +209,20 @@ class UiSmokeTest {
                 release.await(10, TimeUnit.SECONDS);
                 finished.countDown();
             }
-            return List.of(new ParkingSlot(1, "B-01", "Two wheeler", ParkingSlot.Availability.AVAILABLE),
-                    new ParkingSlot(2, "C-01", "Light four wheeler", location == 1
+            return List.of(new ParkingSlot(1, "B-01", 1, VehicleCategory.TWO_WHEELER, assigned.contains(location)
+                    ? ParkingSlot.Availability.OCCUPIED : ParkingSlot.Availability.AVAILABLE),
+                    new ParkingSlot(2, "C-01", 2, VehicleCategory.LIGHT_FOUR_WHEELER, location == 1
                             ? ParkingSlot.Availability.OCCUPIED : ParkingSlot.Availability.DISABLED));
         }
         public boolean checkDatabase() { return true; }
+        public CheckInResult checkIn(AuthenticatedUser user, long location, long slot, String plate) throws Exception {
+            String normalized = new TwoWheeler(plate).getRegistrationNumber();
+            if (rejectNext) { rejectNext = false; throw new CheckInException("Slot no longer available."); }
+            if (holdWrite) { writeStarted.countDown(); writeRelease.await(10, TimeUnit.SECONDS); }
+            assigned.add(location);
+            return new CheckInResult(99, location, slot, normalized, "B-01", java.time.Instant.now(),
+                    new java.math.BigDecimal("125.00"));
+        }
         public void setPassword(String owner, char[] secret, String account, char[] first, char[] second) {
             assertEquals("admin", account);
             assertArrayEquals(first, second);

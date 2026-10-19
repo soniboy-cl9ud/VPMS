@@ -1,7 +1,8 @@
 # VPMS — Vehicle Parking Management System
 
 A Java 21, Maven, JavaFX and MySQL college project. The current milestone adds
-Admin/Employee login, local password setup and a location-scoped slot dashboard.
+Admin/Employee login, local password setup and a location-scoped slot dashboard
+with persistent vehicle-to-slot assignment.
 
 See [confirmed requirements and delivery scope](docs/REQUIREMENTS.md) for the
 20 October 2026 deadline and remaining acceptance work.
@@ -18,7 +19,9 @@ mvn javafx:run
 The sign-in screen opens without connecting automatically. On first use, select
 **Set up application passwords** and follow [login setup](docs/LOGIN.md). The database
 button checks connectivity and schema version without writing data. After signing
-in, view permitted locations and current slot availability, refresh, or log out.
+in, select an AVAILABLE slot, enter the vehicle registration and select **Assign
+slot**. The slot becomes occupied after MySQL confirms the new parking session.
+See [slot assignment and capacity](docs/CHECKIN.md).
 
 See [Windows setup and milestone commit](docs/SETUP.md) for JDK/Maven configuration,
 private database settings, schema installation and verification steps.
@@ -54,8 +57,9 @@ users cannot log in or reload dashboard data. Passwords use salted bcrypt at cos
 12; NULL, plaintext and unsupported hashes cannot enable login. No passwords are
 shipped. See [login setup and verification](docs/LOGIN.md).
 
-Future work: implement check-in/check-out through the existing stored procedures,
-then add billing, fines, payments and reports. See [database design](database/README.md).
+Check-in now uses the existing stored procedure, authenticated actor and selected
+slot category. Future work: checkout, billing, fines, payments and reports.
+See [database design](database/README.md).
 
 ## Build notes
 

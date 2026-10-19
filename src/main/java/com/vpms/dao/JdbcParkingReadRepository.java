@@ -3,6 +3,7 @@ package com.vpms.dao;
 import com.vpms.db.ConnectionFactory;
 import com.vpms.model.ParkingLocation;
 import com.vpms.model.ParkingSlot;
+import com.vpms.model.VehicleCategory;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +53,7 @@ public final class JdbcParkingReadRepository implements ParkingReadRepository {
     public List<ParkingSlot> slotsFor(long userId, long locationId) throws SQLException {
         try (var connection = connections.openConnection();
              var statement = connection.prepareStatement("""
-                     SELECT s.slot_id, s.slot_code, c.name AS category, s.availability
+                     SELECT s.slot_id, s.slot_code, s.category_id, c.code AS category_code, s.availability
                      FROM v_slot_availability s
                      JOIN parking_location l ON l.location_id = s.location_id
                      JOIN vehicle_category c ON c.category_id = s.category_id
@@ -63,7 +64,8 @@ public final class JdbcParkingReadRepository implements ParkingReadRepository {
             try (var rows = statement.executeQuery()) {
                 List<ParkingSlot> slots = new ArrayList<>();
                 while (rows.next()) slots.add(new ParkingSlot(rows.getLong("slot_id"),
-                        rows.getString("slot_code"), rows.getString("category"),
+                        rows.getString("slot_code"), rows.getInt("category_id"),
+                        VehicleCategory.valueOf(rows.getString("category_code")),
                         ParkingSlot.Availability.valueOf(rows.getString("availability"))));
                 return List.copyOf(slots);
             }

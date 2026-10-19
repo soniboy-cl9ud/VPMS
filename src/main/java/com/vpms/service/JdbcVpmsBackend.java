@@ -3,6 +3,8 @@ package com.vpms.service;
 import com.vpms.config.DatabaseConfig;
 import com.vpms.dao.JdbcParkingReadRepository;
 import com.vpms.dao.JdbcUserRepository;
+import com.vpms.dao.JdbcParkingWriteRepository;
+import com.vpms.model.CheckInResult;
 import com.vpms.db.ConnectionFactory;
 import com.vpms.db.DatabaseHealthCheck;
 import com.vpms.model.AuthenticatedUser;
@@ -42,6 +44,13 @@ public final class JdbcVpmsBackend implements VpmsBackend {
 
     @Override
     public boolean checkDatabase() throws Exception { return DatabaseHealthCheck.check(); }
+
+    @Override
+    public CheckInResult checkIn(AuthenticatedUser user, long locationId, long slotId, String plate) throws Exception {
+        var connections = new ConnectionFactory(DatabaseConfig.load());
+        return new CheckInService(new DashboardService(new JdbcParkingReadRepository(connections)),
+                new JdbcParkingWriteRepository(connections)).assign(user, locationId, slotId, plate);
+    }
 
     @Override
     public void setPassword(String owner, char[] ownerPassword, String username,

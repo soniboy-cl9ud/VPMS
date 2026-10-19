@@ -16,8 +16,12 @@ public final class ConnectionFactory {
     }
 
     public Connection openConnection() throws SQLException {
-        Connection connection = DriverManager.getConnection(
-                config.url(), config.username(), config.password());
+        var properties = new java.util.Properties();
+        properties.setProperty("user", config.username());
+        properties.setProperty("password", config.password());
+        // Runtime can execute procedures but cannot inspect their bodies. Parameters are bound by index.
+        properties.setProperty("noAccessToProcedureBodies", "true");
+        Connection connection = DriverManager.getConnection(config.url(), properties);
         try {
             connection.setAutoCommit(true);
             try (Statement statement = connection.createStatement()) {

@@ -54,7 +54,7 @@ class DashboardServiceTest {
         public List<ParkingSlot> slotsFor(long actor, long location) {
             slotQueries++;
             lastActor = actor;
-            return List.of(new ParkingSlot(1, "A-01", "Two wheeler", ParkingSlot.Availability.AVAILABLE));
+            return List.of(new ParkingSlot(1, "A-01", 1, VehicleCategory.TWO_WHEELER, ParkingSlot.Availability.AVAILABLE));
         }
     }
 }

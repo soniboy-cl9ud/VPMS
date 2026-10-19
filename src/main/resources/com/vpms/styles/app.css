@@ -8,8 +8,10 @@
 }
 .heading { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #18344d; }
 .button { -fx-padding: 9 16; -fx-cursor: hand; }
-#login-submit, #setup-save { -fx-background-color: #2563a6; -fx-text-fill: white; }
+#login-submit, #setup-save, #checkin-assign { -fx-background-color: #2563a6; -fx-text-fill: white; }
 .text-field, .combo-box { -fx-padding: 8; }
 #dashboard-counts { -fx-font-weight: bold; -fx-padding: 12; -fx-background-color: #e3edf7; }
 #login-status, #setup-status, #dashboard-status { -fx-text-fill: #29465e; }
+#checkin-status { -fx-font-weight: bold; -fx-text-fill: #234d35; }
+#checkin-status.error { -fx-text-fill: #9b2525; }
 .table-view { -fx-background-color: white; }

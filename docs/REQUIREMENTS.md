@@ -44,7 +44,8 @@ Baseline commit `c7aabb4` adds the Java 21/Maven/JavaFX foundation, vehicle hier
 configuration handling, optional JDBC health check, database scripts and unit tests.
 The current login milestone adds bcrypt application password provisioning,
 Admin/Employee authentication and a location-scoped slot dashboard with refresh
-and logout. It does not implement parking mutations, billing or reporting screens.
+and logout. The subsequent [assignment milestone](CHECKIN.md) adds selected-slot
+check-in. Checkout, billing and reporting screens remain pending.
 
 On 19 October 2026 local inspection confirmed Temurin 21.0.12.1, Maven 3.10.0,
 MySQL Server 8.4.11 with the MySQL84 service running, VS Code 1.142.0 and Git
@@ -58,7 +59,7 @@ Before calling the project complete:
 
 - [x] Verify schema installation and the database assertions in a suitable local
   development database; verify the JDBC health check with private configuration.
-- [ ] Implement and exercise employee/admin authentication and authorization.
+- [x] Implement and exercise employee/admin authentication and authorization.
 - [ ] Exercise slot selection, check-in/out, fees, payments and balances through
   the application, including rejected operations.
 - [ ] Exercise employee-requested/admin-approved waivers, including rejection and

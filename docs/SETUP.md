@@ -50,8 +50,9 @@ mvn javafx:run
 The first build downloads Maven plugins and dependencies and requires internet.
 Expected: BUILD SUCCESS, all unit tests pass, then a VPMS sign-in window opens.
 The database-check button is available before login. After password setup and login,
-the dashboard's collapsible vehicle validator accepts `mh-12-ab-1234` as `MH12AB1234`
-and rejects `ABC`. Close the window to end the run.
+the dashboard supports [slot-first vehicle assignment](CHECKIN.md). Assigning a valid
+registration saves a real parking session; invalid input is rejected.
+Close the window to end the run.
 The GUI needs an interactive Windows desktop; unit tests do not.
 
 ## 4. Install or verify the database
@@ -133,4 +134,5 @@ git push origin main
 
 The current milestone adds login and location-aware read services. Follow LOGIN.md
 to configure the seeded application passwords. Parking check-in/out and billing
-screens are the next step.
+screens follow check-in. The current [assignment workflow](CHECKIN.md) implements
+slot selection and entry through the existing database procedure.

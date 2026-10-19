@@ -2,8 +2,10 @@ package com.vpms.controller;
 
 import com.vpms.model.*;
 import com.vpms.service.AuthenticationException;
+import com.vpms.service.CheckInException;
 import com.vpms.service.VpmsBackend;
 import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
@@ -182,7 +184,7 @@ public final class ApplicationController implements AutoCloseable {
         TableColumn<ParkingSlot, String> slotColumn = new TableColumn<>("Slot");
         slotColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().code()));
         TableColumn<ParkingSlot, String> categoryColumn = new TableColumn<>("Vehicle category");
-        categoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().category()));
+        categoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().category().getDisplayName()));
         TableColumn<ParkingSlot, String> availabilityColumn = new TableColumn<>("Status");
         availabilityColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().availability().name()));
         table.getColumns().add(slotColumn);
@@ -193,6 +195,29 @@ public final class ApplicationController implements AutoCloseable {
         Button refresh = button("Refresh", "dashboard-refresh");
         Button logout = button("Log out", "dashboard-logout");
         logout.setOnAction(event -> showLogin());
+        var assigning = new SimpleBooleanProperty(false);
+        Label selectedSlot = label("Select an AVAILABLE slot in the table.", "checkin-selected-slot");
+        TextField registration = new TextField();
+        registration.setId("checkin-registration");
+        registration.setPromptText("Vehicle registration, e.g. MH 12 AB 1234");
+        Button assign = button("Assign slot", "checkin-assign");
+        Label assignmentStatus = label("", "checkin-status");
+        Runnable updateAssignmentControls = () -> {
+            ParkingSlot selected = table.getSelectionModel().getSelectedItem();
+            boolean available = selected != null && selected.availability() == ParkingSlot.Availability.AVAILABLE;
+            boolean canAssign = available && !assigning.get();
+            registration.setDisable(!canAssign);
+            assign.setDisable(!canAssign);
+            selectedSlot.setText(selected == null ? "Select an AVAILABLE slot in the table."
+                    : "Selected: " + selected.code() + " • " + selected.category().getDisplayName()
+                    + (available ? "" : " • " + selected.availability() + " — choose an available slot"));
+        };
+        table.getSelectionModel().selectedItemProperty().addListener((observable, old, value) -> {
+            registration.clear();
+            updateAssignmentControls.run();
+        });
+        assigning.addListener((observable, old, value) -> updateAssignmentControls.run());
+        updateAssignmentControls.run();
         Consumer<Throwable> readFailure = failure -> {
             table.getItems().clear();
             counts.setText("Slot data unavailable.");
@@ -221,6 +246,46 @@ public final class ApplicationController implements AutoCloseable {
                 status.setText("Current database availability. Refresh to reload.");
             }, failure -> { if (request == slotRequest) readFailure.accept(failure); });
         };
+        Runnable finishAssignment = () -> {
+            assigning.set(false);
+            locations.setDisable(false);
+            table.setDisable(false);
+            refresh.setDisable(false);
+            logout.setDisable(false);
+        };
+        assign.setOnAction(event -> {
+            ParkingLocation location = locations.getValue();
+            ParkingSlot selected = table.getSelectionModel().getSelectedItem();
+            if (assigning.get() || location == null || selected == null
+                    || selected.availability() != ParkingSlot.Availability.AVAILABLE) return;
+            String plate = registration.getText();
+            assigning.set(true);
+            locations.setDisable(true);
+            table.setDisable(true);
+            refresh.setDisable(true);
+            logout.setDisable(true);
+            assignmentStatus.setText("Assigning vehicle to " + selected.code() + "…");
+            assignmentStatus.getStyleClass().remove("error");
+            run(() -> backend.checkIn(actor, location.id(), selected.id(), plate), receipt -> {
+                finishAssignment.run();
+                registration.clear();
+                assignmentStatus.setText("Assigned " + receipt.registrationNumber() + " to " + receipt.slotCode()
+                        + ". Session #" + receipt.sessionId() + "."
+                        + (receipt.outstandingFines().signum() > 0
+                        ? " Outstanding fines across locations: INR " + receipt.outstandingFines().toPlainString()
+                                + ". Please inform the driver." : ""));
+                loadSlots.accept(location);
+            }, failure -> {
+                finishAssignment.run();
+                assignmentStatus.getStyleClass().add("error");
+                assignmentStatus.setText(failure instanceof CheckInException || failure instanceof IllegalArgumentException
+                        ? failure.getMessage() : failure instanceof SecurityException
+                        ? "You no longer have access to this location. Log out and sign in again."
+                        : "Assignment could not be confirmed. Refresh and check the vehicle/slot before retrying; "
+                                + "the database may have completed the assignment.");
+                if (!(failure instanceof IllegalArgumentException)) loadSlots.accept(location);
+            });
+        });
         Runnable loadLocations = () -> {
             long selected = locations.getValue() == null ? -1 : locations.getValue().id();
             ++slotRequest;
@@ -247,41 +312,31 @@ public final class ApplicationController implements AutoCloseable {
                 readFailure.accept(failure);
             });
         };
-        locations.valueProperty().addListener((observable, old, value) -> loadSlots.accept(value));
+        locations.valueProperty().addListener((observable, old, value) -> {
+            assignmentStatus.setText("");
+            loadSlots.accept(value);
+        });
         refresh.setOnAction(event -> loadLocations.run());
+        VBox assignmentPanel = new VBox(12, heading("Assign slot"),
+                label("1. Select an available slot.\n2. Enter the registration.\n3. Assign the vehicle.", null),
+                selectedSlot, registration, assign, assignmentStatus);
+        assignmentPanel.setPrefWidth(290);
+        assignmentPanel.setMinWidth(240);
+        HBox parkingArea = new HBox(20, table, assignmentPanel);
+        HBox.setHgrow(table, Priority.ALWAYS);
+        table.setPrefWidth(560);
+        table.setMinWidth(400);
+        table.setPrefHeight(310);
         VBox content = new VBox(14, heading("Parking dashboard"),
                 label("Signed in: " + actor.displayName() + " • " + actor.role(), "dashboard-user"),
                 label(actor.role() == UserRole.ADMIN ? "Admin access to all parking locations."
                         : "Employee access to assigned parking locations.", null),
                 new HBox(12, refresh, logout), label("Parking location", null), locations,
-                address, counts, table, status, vehicleValidation(),
-                label("This milestone provides login and slot visibility. "
-                        + "Vehicle check-in, checkout, billing and reports are next.", null));
+                address, counts, parkingArea, status,
+                label("Select a slot, enter the vehicle registration and assign it. "
+                        + "Each successful assignment saves an active parking session.", null));
         setScreen(content);
         loadLocations.run();
-    }
-
-    private TitledPane vehicleValidation() {
-        TextField registration = new TextField();
-        registration.setPromptText("Registration number");
-        ComboBox<VehicleCategory> category = new ComboBox<>();
-        category.getItems().setAll(VehicleCategory.values());
-        category.setValue(VehicleCategory.LIGHT_FOUR_WHEELER);
-        Label result = label("Validation does not save a vehicle.", null);
-        Button validate = new Button("Validate vehicle");
-        validate.setOnAction(event -> {
-            try {
-                Vehicle vehicle = switch (category.getValue()) {
-                    case TWO_WHEELER -> new TwoWheeler(registration.getText());
-                    case LIGHT_FOUR_WHEELER -> new LightFourWheeler(registration.getText());
-                    case HEAVY_FOUR_WHEELER -> new HeavyFourWheeler(registration.getText());
-                };
-                result.setText(vehicle.getRegistrationNumber() + " • " + vehicle.getCategory());
-            } catch (IllegalArgumentException failure) { result.setText(failure.getMessage()); }
-        });
-        TitledPane panel = new TitledPane("Vehicle validation demo", new VBox(10, category, registration, validate, result));
-        panel.setExpanded(false);
-        return panel;
     }
 
     private static long count(List<ParkingSlot> slots, ParkingSlot.Availability status) {

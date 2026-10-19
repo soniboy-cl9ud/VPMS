@@ -1,2 +1,2 @@
-/** Prepared JDBC account and location reads; future parking writes use stored procedures. */
+/** Prepared account/location reads and transactional parking procedure calls. */
 package com.vpms.dao;
