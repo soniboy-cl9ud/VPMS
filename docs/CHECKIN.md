@@ -73,10 +73,12 @@ automatically park a test vehicle in the user's database.
 
 To verify the successful live path, choose an available slot and a registration you
 intend to use in this development database. The resulting visit remains active.
-Checkout and payment screens are the next milestone; do not manually delete the
-session or rerun schema/seed scripts to free the slot.
+Use the [checkout screen](CHECKOUT.md) to end the visit and generate its parking bill.
+Payment collection is the next milestone. Do not manually delete the session or
+rerun schema/seed scripts to free the slot.
 
-The opt-in database assertions expect unchanged seed counts and occupancy. After
-real entries or extra slots have been added, run those fixture-specific checks in
-a separately prepared test database. Ordinary `mvn verify` unit tests do not require
-the seeded database and do not change parking data.
+The opt-in JDBC tests rely on the seeded accounts and historical bills, and tolerate
+additional entries and changing occupancy. The separate SQL `test_queries.sql`
+script still expects exact initial seed counts; run that fixture-specific script
+before modifying demo data or in a separate test database. Ordinary `mvn verify`
+unit tests do not require the database and do not change parking data.

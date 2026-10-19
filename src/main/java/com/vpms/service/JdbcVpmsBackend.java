@@ -5,6 +5,10 @@ import com.vpms.dao.JdbcParkingReadRepository;
 import com.vpms.dao.JdbcUserRepository;
 import com.vpms.dao.JdbcParkingWriteRepository;
 import com.vpms.model.CheckInResult;
+import com.vpms.model.CheckoutPreview;
+import com.vpms.model.CheckoutResult;
+import com.vpms.model.ParkingBill;
+import com.vpms.dao.JdbcCheckoutRepository;
 import com.vpms.db.ConnectionFactory;
 import com.vpms.db.DatabaseHealthCheck;
 import com.vpms.model.AuthenticatedUser;
@@ -50,6 +54,27 @@ public final class JdbcVpmsBackend implements VpmsBackend {
         var connections = new ConnectionFactory(DatabaseConfig.load());
         return new CheckInService(new DashboardService(new JdbcParkingReadRepository(connections)),
                 new JdbcParkingWriteRepository(connections)).assign(user, locationId, slotId, plate);
+    }
+
+    private CheckoutService checkoutService() throws Exception {
+        var connections = new ConnectionFactory(DatabaseConfig.load());
+        return new CheckoutService(new DashboardService(new JdbcParkingReadRepository(connections)),
+                new JdbcCheckoutRepository(connections));
+    }
+
+    @Override
+    public CheckoutPreview checkoutPreview(AuthenticatedUser user, long locationId, long slotId) throws Exception {
+        return checkoutService().preview(user, locationId, slotId);
+    }
+
+    @Override
+    public CheckoutResult checkOut(AuthenticatedUser user, long locationId, long slotId, long expectedSessionId) throws Exception {
+        return checkoutService().checkout(user, locationId, slotId, expectedSessionId);
+    }
+
+    @Override
+    public List<ParkingBill> bills(AuthenticatedUser user, long locationId) throws Exception {
+        return checkoutService().bills(user, locationId);
     }
 
     @Override

@@ -45,7 +45,8 @@ configuration handling, optional JDBC health check, database scripts and unit te
 The current login milestone adds bcrypt application password provisioning,
 Admin/Employee authentication and a location-scoped slot dashboard with refresh
 and logout. The subsequent [assignment milestone](CHECKIN.md) adds selected-slot
-check-in. Checkout, billing and reporting screens remain pending.
+check-in. The [checkout milestone](CHECKOUT.md) adds confirmed departure and persistent
+parking bills. Payments, fine/waiver and reporting screens remain pending.
 
 On 19 October 2026 local inspection confirmed Temurin 21.0.12.1, Maven 3.10.0,
 MySQL Server 8.4.11 with the MySQL84 service running, VS Code 1.142.0 and Git
@@ -53,7 +54,7 @@ MySQL Server 8.4.11 with the MySQL84 service running, VS Code 1.142.0 and Git
 Maven on PATH; select the installed Java 21 and Maven paths as described in setup.
 Subsequent setup verified schema 1.0.0, both SQL assertion PASS messages and the
 JDBC connection using private runtime settings. See [login verification](VERIFICATION.md)
-for the current 38-test result and the remaining interactive password/login check.
+for milestone test results and the remaining interactive acceptance checks.
 
 Before calling the project complete:
 

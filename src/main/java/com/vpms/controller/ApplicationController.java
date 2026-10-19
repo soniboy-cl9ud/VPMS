@@ -195,7 +195,37 @@ public final class ApplicationController implements AutoCloseable {
         Button refresh = button("Refresh", "dashboard-refresh");
         Button logout = button("Log out", "dashboard-logout");
         logout.setOnAction(event -> showLogin());
-        var assigning = new SimpleBooleanProperty(false);
+        var writing = new SimpleBooleanProperty(false);
+        BackgroundTasks background = new BackgroundTasks() {
+            @Override
+            public <T> void submit(Callable<T> work, Consumer<T> success, Consumer<Throwable> failure) {
+                ApplicationController.this.run(work, success, failure);
+            }
+        };
+        TabPane dashboardTabs = new TabPane();
+        dashboardTabs.setId("dashboard-tabs");
+        dashboardTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        Tab slotsTab = new Tab("Parking slots");
+        BillsPane billsPane = new BillsPane(backend, actor, background);
+        Tab billsTab = new Tab("Parking bills", billsPane);
+        dashboardTabs.getTabs().addAll(slotsTab, billsTab);
+        dashboardTabs.getSelectionModel().selectedItemProperty().addListener((observable, old, selected) -> {
+            if (selected == billsTab) billsPane.refresh();
+        });
+        TabPane workflowTabs = new TabPane();
+        workflowTabs.setId("slot-workflows");
+        workflowTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        Tab assignTab = new Tab("Assign");
+        Tab checkoutTab = new Tab("Checkout");
+        workflowTabs.getTabs().addAll(assignTab, checkoutTab);
+        writing.addListener((observable, old, busy) -> {
+            locations.setDisable(busy);
+            table.setDisable(busy);
+            refresh.setDisable(busy);
+            logout.setDisable(busy);
+            dashboardTabs.setDisable(busy);
+            workflowTabs.setDisable(busy);
+        });
         Label selectedSlot = label("Select an AVAILABLE slot in the table.", "checkin-selected-slot");
         TextField registration = new TextField();
         registration.setId("checkin-registration");
@@ -205,7 +235,7 @@ public final class ApplicationController implements AutoCloseable {
         Runnable updateAssignmentControls = () -> {
             ParkingSlot selected = table.getSelectionModel().getSelectedItem();
             boolean available = selected != null && selected.availability() == ParkingSlot.Availability.AVAILABLE;
-            boolean canAssign = available && !assigning.get();
+            boolean canAssign = available && !writing.get();
             registration.setDisable(!canAssign);
             assign.setDisable(!canAssign);
             selectedSlot.setText(selected == null ? "Select an AVAILABLE slot in the table."
@@ -216,7 +246,7 @@ public final class ApplicationController implements AutoCloseable {
             registration.clear();
             updateAssignmentControls.run();
         });
-        assigning.addListener((observable, old, value) -> updateAssignmentControls.run());
+        writing.addListener((observable, old, value) -> updateAssignmentControls.run());
         updateAssignmentControls.run();
         Consumer<Throwable> readFailure = failure -> {
             table.getItems().clear();
@@ -246,20 +276,26 @@ public final class ApplicationController implements AutoCloseable {
                 status.setText("Current database availability. Refresh to reload.");
             }, failure -> { if (request == slotRequest) readFailure.accept(failure); });
         };
-        Runnable finishAssignment = () -> {
-            assigning.set(false);
-            locations.setDisable(false);
-            table.setDisable(false);
-            refresh.setDisable(false);
-            logout.setDisable(false);
-        };
+        CheckoutPane checkoutPane = new CheckoutPane(backend, actor, background, writing, (location, result) -> {
+            loadSlots.accept(location);
+            billsPane.showReceipt(location, result);
+            if (dashboardTabs.getSelectionModel().getSelectedItem() == billsTab) billsPane.refresh();
+            else dashboardTabs.getSelectionModel().select(billsTab);
+        }, () -> loadSlots.accept(locations.getValue()));
+        checkoutTab.setContent(checkoutPane);
+        table.getSelectionModel().selectedItemProperty().addListener((observable, old, selected) -> {
+            checkoutPane.select(locations.getValue(), selected);
+            if (selected != null) workflowTabs.getSelectionModel().select(
+                    selected.availability() == ParkingSlot.Availability.OCCUPIED ? checkoutTab : assignTab);
+        });
+        Runnable finishAssignment = () -> writing.set(false);
         assign.setOnAction(event -> {
             ParkingLocation location = locations.getValue();
             ParkingSlot selected = table.getSelectionModel().getSelectedItem();
-            if (assigning.get() || location == null || selected == null
+            if (writing.get() || location == null || selected == null
                     || selected.availability() != ParkingSlot.Availability.AVAILABLE) return;
             String plate = registration.getText();
-            assigning.set(true);
+            writing.set(true);
             locations.setDisable(true);
             table.setDisable(true);
             refresh.setDisable(true);
@@ -314,27 +350,33 @@ public final class ApplicationController implements AutoCloseable {
         };
         locations.valueProperty().addListener((observable, old, value) -> {
             assignmentStatus.setText("");
+            checkoutPane.clearStatus();
+            checkoutPane.select(value, null);
+            billsPane.setLocation(value);
+            if (dashboardTabs.getSelectionModel().getSelectedItem() == billsTab) billsPane.refresh();
             loadSlots.accept(value);
         });
         refresh.setOnAction(event -> loadLocations.run());
         VBox assignmentPanel = new VBox(12, heading("Assign slot"),
                 label("1. Select an available slot.\n2. Enter the registration.\n3. Assign the vehicle.", null),
                 selectedSlot, registration, assign, assignmentStatus);
-        assignmentPanel.setPrefWidth(290);
-        assignmentPanel.setMinWidth(240);
-        HBox parkingArea = new HBox(20, table, assignmentPanel);
+        assignTab.setContent(assignmentPanel);
+        workflowTabs.setPrefWidth(330);
+        workflowTabs.setMinWidth(260);
+        HBox parkingArea = new HBox(20, table, workflowTabs);
         HBox.setHgrow(table, Priority.ALWAYS);
         table.setPrefWidth(560);
-        table.setMinWidth(400);
-        table.setPrefHeight(310);
+        table.setMinWidth(360);
+        table.setPrefHeight(400);
+        slotsTab.setContent(new VBox(12, parkingArea, status));
         VBox content = new VBox(14, heading("Parking dashboard"),
                 label("Signed in: " + actor.displayName() + " • " + actor.role(), "dashboard-user"),
                 label(actor.role() == UserRole.ADMIN ? "Admin access to all parking locations."
                         : "Employee access to assigned parking locations.", null),
                 new HBox(12, refresh, logout), label("Parking location", null), locations,
-                address, counts, parkingArea, status,
-                label("Select a slot, enter the vehicle registration and assign it. "
-                        + "Each successful assignment saves an active parking session.", null));
+                address, counts, dashboardTabs,
+                label("Select an available slot to assign a vehicle, or an occupied slot to review checkout. "
+                        + "Saved charges remain available under Parking bills.", null));
         setScreen(content);
         loadLocations.run();
     }

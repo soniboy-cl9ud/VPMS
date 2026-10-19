@@ -1,2 +1,2 @@
-/** JavaFX login, local password setup and location dashboard screens. */
+/** JavaFX login, password setup, parking workflow and saved-bill screens. */
 package com.vpms.controller;

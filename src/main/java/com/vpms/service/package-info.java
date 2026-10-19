@@ -1,2 +1,2 @@
-/** Authentication, password setup, scoped dashboard reads and selected-slot check-in. */
+/** Authentication, scoped parking workflows, billing previews and checkout recovery. */
 package com.vpms.service;

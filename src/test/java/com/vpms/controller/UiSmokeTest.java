@@ -100,6 +100,54 @@ class UiSmokeTest {
                 return null;
             });
             capture("dashboard");
+            fx(() -> { slots().getSelectionModel().select(0); return null; });
+            until(() -> label("checkout-preview").contains("MH12AB1234"));
+            fx(() -> {
+                assertEquals(0, backend.checkoutCalls);
+                backend.rejectCheckoutOnce = true;
+                click("checkout-confirm");
+                return null;
+            });
+            until(() -> label("checkout-status").startsWith("Synthetic checkout rejection"));
+            until(() -> label("dashboard-status").startsWith("Current database"));
+            fx(() -> { slots().getSelectionModel().select(0); return null; });
+            until(() -> label("checkout-preview").contains("Estimated parking charge: INR 20.00"));
+            capture("checkout-preview");
+            fx(() -> { backend.holdCheckout = true; click("checkout-confirm"); return null; });
+            assertTrue(backend.checkoutStarted.await(10, TimeUnit.SECONDS));
+            fx(() -> {
+                assertTrue(((Button) node("dashboard-logout")).isDisabled());
+                assertTrue(((TabPane) node("dashboard-tabs")).isDisabled());
+                assertTrue(((Button) node("checkout-confirm")).isDisabled());
+                return null;
+            });
+            backend.checkoutRelease.countDown();
+            until(() -> node("bill-details") instanceof TextArea text && text.getText().contains("PAYMENT DUE"));
+            until(() -> label("dashboard-counts").contains("Available: 1"));
+            fx(() -> {
+                String receipt = ((TextArea) node("bill-details")).getText();
+                assertTrue(receipt.contains("Bill") || receipt.contains("BILL #501"));
+                assertTrue(receipt.contains("Outstanding: INR 20.00"));
+                assertTrue(receipt.contains("Paid: INR 0.00"));
+                assertEquals(2, backend.checkoutCalls);
+                return null;
+            });
+            capture("bill");
+            fx(() -> { ((TabPane) node("dashboard-tabs")).getSelectionModel().select(0); return null; });
+            fx(() -> {
+                assertEquals(ParkingSlot.Availability.AVAILABLE, slots().getItems().getFirst().availability());
+                return null;
+            });
+            capture("freed-slot");
+            fx(() -> { click("dashboard-logout"); signIn("admin", "Synthetic-ui-password!"); return null; });
+            until(() -> label("dashboard-counts").contains("Occupied: 1"));
+            fx(() -> {
+                ((ComboBox<?>) node("dashboard-locations")).getSelectionModel().select(1);
+                return null;
+            });
+            until(() -> label("dashboard-counts").contains("Disabled: 1"));
+            fx(() -> { ((TabPane) node("dashboard-tabs")).getSelectionModel().select(1); return null; });
+            until(() -> node("bill-details") instanceof TextArea text && text.getText().contains("BILL #501"));
             fx(() -> { click("dashboard-logout"); return null; });
             fx(() -> {
                 assertEquals("", ((TextField) node("login-username")).getText());
@@ -127,6 +175,7 @@ class UiSmokeTest {
             capture("login");
         } finally {
             backend.release.countDown();
+            backend.checkoutRelease.countDown();
             fx(() -> { if (controller != null) controller.close(); if (stage != null) stage.close(); return null; });
             Platform.exit();
         }
@@ -184,6 +233,12 @@ class UiSmokeTest {
         volatile boolean block;
         volatile boolean rejectNext;
         volatile boolean holdWrite;
+        volatile boolean rejectCheckoutOnce;
+        volatile boolean holdCheckout;
+        volatile int checkoutCalls;
+        final CountDownLatch checkoutStarted = new CountDownLatch(1);
+        final CountDownLatch checkoutRelease = new CountDownLatch(1);
+        final java.util.Map<Long, ParkingBill> savedBills = new ConcurrentHashMap<>();
         final java.util.Set<Long> assigned = java.util.concurrent.ConcurrentHashMap.newKeySet();
         final CountDownLatch writeStarted = new CountDownLatch(1);
         final CountDownLatch writeRelease = new CountDownLatch(1);
@@ -222,6 +277,28 @@ class UiSmokeTest {
             assigned.add(location);
             return new CheckInResult(99, location, slot, normalized, "B-01", java.time.Instant.now(),
                     new java.math.BigDecimal("125.00"));
+        }
+        public CheckoutPreview checkoutPreview(AuthenticatedUser user, long location, long slot) throws Exception {
+            if (!assigned.contains(location)) throw new CheckoutException("No active visit.");
+            var entry = java.time.Instant.parse("2026-10-19T06:00:00Z");
+            var visit = new ParkingVisit(99, location, slot, "B-01", "MH12AB1234", entry, new java.math.BigDecimal("20.00"));
+            return new CheckoutPreview(visit, entry.plusSeconds(1800), 1, new java.math.BigDecimal("20.00"));
+        }
+        public CheckoutResult checkOut(AuthenticatedUser user, long location, long slot, long expectedSession) throws Exception {
+            checkoutCalls++;
+            if (rejectCheckoutOnce) { rejectCheckoutOnce = false; throw new CheckoutException("Synthetic checkout rejection."); }
+            if (holdCheckout) { checkoutStarted.countDown(); checkoutRelease.await(10, TimeUnit.SECONDS); }
+            assertEquals(99, expectedSession);
+            assigned.remove(location);
+            var entry = java.time.Instant.parse("2026-10-19T06:00:00Z");
+            var bill = new ParkingBill(501, expectedSession, location, slot, "Synthetic Market", "B-01", "MH12AB1234",
+                    entry, entry.plusSeconds(2400), 1, new java.math.BigDecimal("20.00"), new java.math.BigDecimal("20.00"),
+                    java.math.BigDecimal.ZERO, new java.math.BigDecimal("20.00"));
+            savedBills.put(location, bill);
+            return new CheckoutResult(501, expectedSession, java.util.Optional.of(bill), false);
+        }
+        public List<ParkingBill> bills(AuthenticatedUser user, long location) {
+            return savedBills.containsKey(location) ? List.of(savedBills.get(location)) : List.of();
         }
         public void setPassword(String owner, char[] secret, String account, char[] first, char[] second) {
             assertEquals("admin", account);

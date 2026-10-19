@@ -2,7 +2,8 @@
 
 The login milestone adds application authentication, password provisioning and
 slot visibility. The current version also supports [vehicle-to-slot assignment](CHECKIN.md).
-Checkout and payment screens are still pending.
+Checkout and saved bills are now available through the [checkout workflow](CHECKOUT.md).
+Payment collection remains pending.
 The existing database schema and seed data remain compatible; do not reinstall them.
 
 ## Start
@@ -77,7 +78,7 @@ dashboard or replace a newer slot selection.
 ## Tests
 
 `mvn clean verify` runs the unit tests without requiring a running database or desktop.
-The following opt-in checks need a desktop and/or the **unchanged seed dataset**:
+The following opt-in checks need a desktop and/or the **seeded accounts and historical bills**:
 
 ```powershell
 mvn "-Dvpms.db.tests=true" verify
@@ -85,8 +86,9 @@ mvn "-Dvpms.ui.tests=true" verify
 ```
 
 Database checks use the private runtime configuration. They read data and verify
-that an unassigned-location CALL is rejected before any record is changed. They do
-not provision passwords or park test vehicles. UI checks use synthetic records and passwords,
+that unassigned-location check-in/checkout CALLs are rejected before any record is changed.
+They also read/recover an existing bill without performing another checkout. They
+do not provision passwords or create/close live test visits. UI checks use synthetic records and passwords,
 exercise setup/sign-in, role-specific dashboards and logout during an in-flight read,
 and save synthetic screenshots under ignored `target/ui-smoke/`.
 

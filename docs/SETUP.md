@@ -132,7 +132,7 @@ git commit -m "Add Java 21 Maven JavaFX foundation and vehicle hierarchy"
 git push origin main
 ```
 
-The current milestone adds login and location-aware read services. Follow LOGIN.md
-to configure the seeded application passwords. Parking check-in/out and billing
-screens follow check-in. The current [assignment workflow](CHECKIN.md) implements
-slot selection and entry through the existing database procedure.
+The current application provides login, location-scoped check-in/checkout and saved
+parking bills. Follow [LOGIN.md](LOGIN.md) to configure application passwords,
+[CHECKIN.md](CHECKIN.md) for slot assignment and [CHECKOUT.md](CHECKOUT.md) for departure
+and bill viewing. Payment collection, fine/waiver screens and reports come next.

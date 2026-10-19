@@ -2,7 +2,7 @@
 
 A Java 21, Maven, JavaFX and MySQL college project. The current milestone adds
 Admin/Employee login, local password setup and a location-scoped slot dashboard
-with persistent vehicle-to-slot assignment.
+with persistent vehicle-to-slot assignment, checkout and saved parking bills.
 
 See [confirmed requirements and delivery scope](docs/REQUIREMENTS.md) for the
 20 October 2026 deadline and remaining acceptance work.
@@ -22,6 +22,9 @@ button checks connectivity and schema version without writing data. After signin
 in, select an AVAILABLE slot, enter the vehicle registration and select **Assign
 slot**. The slot becomes occupied after MySQL confirms the new parking session.
 See [slot assignment and capacity](docs/CHECKIN.md).
+For departure, select an OCCUPIED slot, review the vehicle and estimate, then
+**Confirm checkout**. The saved charge opens under **Parking bills** and the slot
+is freed. See [checkout and billing](docs/CHECKOUT.md).
 
 See [Windows setup and milestone commit](docs/SETUP.md) for JDK/Maven configuration,
 private database settings, schema installation and verification steps.
@@ -34,12 +37,12 @@ config/database.properties.example   Safe configuration template
 src/main/java/com/vpms/
   Launcher.java                      Application entry point
   VpmsApplication.java               JavaFX application lifecycle
-  model/                             Abstract Vehicle + three subclasses + enum
+  model/                             Vehicles, users, locations, visits and bills
   config/                            Environment/local-file configuration
   db/                                Connection factory and manual health check
-  controller/                        Login, password setup and dashboard screens
-  service/                           Authentication, passwords and scoped reads
-  dao/                               Prepared JDBC queries and credential records
+  controller/                        Login, setup, parking and bill screens
+  service/                           Authentication, scoped workflows and billing
+  dao/                               Prepared queries and parking procedure calls
 src/main/resources/com/vpms/          Application CSS and future resources
 src/test/java/com/vpms/               Unit tests and opt-in database/UI checks
 database/                            Existing schema, seed, checks and access role
@@ -57,8 +60,9 @@ users cannot log in or reload dashboard data. Passwords use salted bcrypt at cos
 12; NULL, plaintext and unsupported hashes cannot enable login. No passwords are
 shipped. See [login setup and verification](docs/LOGIN.md).
 
-Check-in now uses the existing stored procedure, authenticated actor and selected
-slot category. Future work: checkout, billing, fines, payments and reports.
+Check-in and checkout use the existing stored procedures and authenticated actor.
+The database calculates the final bill with the captured rate and started-hour policy.
+Future work: payments, fine/waiver screens and reports.
 See [database design](database/README.md).
 
 ## Build notes

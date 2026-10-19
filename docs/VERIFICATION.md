@@ -1,4 +1,9 @@
-# Login milestone verification — 19 October 2026
+# VPMS milestone verification
+
+Latest: checkout build `0.4.0-SNAPSHOT` passed 78 tests on 20 October 2026, including
+the desktop workflow and live database permission/recovery checks described below.
+
+## Login milestone — 19 October 2026
 
 Observed with Java 21, Maven 3.10.0 and the existing seeded MySQL 8.4 VPMS database.
 The tested build version is `0.2.0-SNAPSHOT`.
@@ -60,6 +65,32 @@ database grants were expanded. Additional reads verify cross-location fine warni
 
 Successful assignments in automated tests use synthetic repositories/JDBC stand-ins.
 No successful test entry was inserted into the user's live database. The first
-successful real assignment remains an interactive acceptance step described in
-[CHECKIN.md](CHECKIN.md). Checkout, payment, fine/waiver and report screens remain
-future work.
+successful real assignment was subsequently confirmed by the user through the
+application. Checkout was the next milestone; financial/reporting completion was
+not established by these assignment tests.
+
+## Checkout and saved bills — 20 October 2026
+
+Build `0.4.0-SNAPSHOT` passed **78 tests, 0 failures, 0 errors, 0 skipped** with both
+database and desktop opt-ins enabled. New coverage includes ten started-hour/decimal
+billing checks, twelve checkout-service checks, four callable-statement/retry checks
+and two additional live database tests.
+
+The JavaFX workflow covers occupied-slot preview, explicit confirmation, rejected
+checkout, disabled navigation during writes, final unpaid bill display, freed-slot
+availability and reopening that bill after logout. Preview, bill and freed-slot
+screenshots use synthetic data and were visually checked. Receipt layout was then
+improved and the desktop check passed again.
+
+Live MySQL checks read a known historical bill and its actual paid/due balance,
+deny cross-location bill/visit access and recover an already closed visit's bill
+without issuing another checkout. An unauthorized `sp_check_out` CALL is rejected
+with SQLSTATE 45000; bill/audit counts remain unchanged afterward. Existing JDBC
+permission tests now tolerate changing live occupancy instead of requiring the
+initial seed occupancy.
+
+Successful new checkout transactions in automated tests use a synthetic backend
+or JDBC stand-in. No active user vehicle was checked out by the tests. The first
+successful real checkout/bill is the user's remaining interactive acceptance step
+in [CHECKOUT.md](CHECKOUT.md). Payment collection, fine/waiver screens and reports
+remain future work.
