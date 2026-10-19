@@ -3,6 +3,9 @@
 A Java 21, Maven, JavaFX and MySQL college project. This milestone supplies the
 application foundation; parking operations and authentication come next.
 
+See [confirmed requirements and delivery scope](docs/REQUIREMENTS.md) for the
+20 October 2026 deadline and remaining acceptance work.
+
 ## Quick start
 
 From the existing repository root (the directory containing `pom.xml`):

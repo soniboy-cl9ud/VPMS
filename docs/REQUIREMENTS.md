@@ -1,0 +1,68 @@
+# VPMS requirements and delivery scope
+
+Confirmed by Akshit on 19 October 2026. Delivery deadline: **20 October 2026
+(Asia/Calcutta)**. Requirements describe the intended delivery, not completed work.
+
+## Source ownership
+
+The [VPMS repository](https://github.com/soniboy-cl9ud/VPMS) owns application code,
+database scripts, requirements and implementation verification. SoniBrain/SBOS
+holds the project registry, current state, tasks, durable decisions and reusable
+lessons, linking here rather than maintaining a second full specification.
+
+## Required environment
+
+- Java 21 and JavaFX for the desktop application.
+- Maven 3.10.0 for the development environment; Java dependencies are declared in
+  [pom.xml](../pom.xml).
+- MySQL 8.4 and JDBC for persistence.
+- VS Code and Git for development and version control.
+
+See [setup](SETUP.md) for configuration and [database design](../database/README.md)
+for the detailed data model, business rules and installation sequence.
+
+## Required behavior
+
+- Demonstrate OOP with an abstract `Vehicle` and three concrete subclasses:
+  `TwoWheeler`, `LightFourWheeler` and `HeavyFourWheeler`. Show encapsulation,
+  inheritance, abstraction and polymorphic behavior. Location-specific fees belong
+  to session/rate data rather than hardcoded vehicle-class prices.
+- Authenticate employee and admin roles, applying role and location permissions.
+- Manage parking slots and parking sessions, including check-in and check-out.
+- Calculate parking fees and record payments, fines and outstanding balances.
+- Allow an employee to request a fine waiver and an admin to approve or reject it;
+  an employee cannot approve their own requested waiver through the employee role.
+- Simulate multiple named locations in one local database, with shared vehicle
+  history across those locations. This does not require independent installations
+  or real network synchronization.
+- Provide reports covering visits/occupancy, charges, receipts, fines, waivers and
+  amounts due, consistent with the database reporting contract.
+
+## Evidence and remaining acceptance work
+
+Baseline commit `c7aabb4` adds the Java 21/Maven/JavaFX foundation, vehicle hierarchy,
+configuration handling, optional JDBC health check, database scripts and unit tests.
+The JavaFX source currently exposes vehicle validation and a database-check button;
+it does not implement authenticated parking, billing or reporting screens.
+
+On 19 October 2026 local inspection confirmed Temurin 21.0.12.1, Maven 3.10.0,
+MySQL Server 8.4.11 with the MySQL84 service running, VS Code 1.142.0 and Git
+2.55.0.windows.2. The inherited shell selects Oracle Java 8 and does not expose
+Maven on PATH; select the installed Java 21 and Maven paths as described in setup.
+Installed MySQL and a running service do not prove that the VPMS schema is installed.
+
+Before calling the project complete:
+
+- [ ] Verify schema installation and the database assertions in a suitable local
+  development database; verify the JDBC health check with private configuration.
+- [ ] Implement and exercise employee/admin authentication and authorization.
+- [ ] Exercise slot selection, check-in/out, fees, payments and balances through
+  the application, including rejected operations.
+- [ ] Exercise employee-requested/admin-approved waivers, including rejection and
+  permission checks.
+- [ ] Demonstrate cross-location vehicle history and reconcile report totals.
+- [ ] Run the unit suite and demonstrate the JavaFX workflows interactively.
+
+Build/test results must be recorded as observed. Unit tests do not establish GUI,
+database installation or end-to-end workflow acceptance. Credentials, private
+database configuration, generated binaries and build output do not belong in Git.
