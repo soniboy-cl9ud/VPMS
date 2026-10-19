@@ -1,2 +1,2 @@
-/** Future business workflows, authenticated actor context and access checks. */
+/** Password hashing, authentication, owner-only provisioning and scoped dashboard reads. */
 package com.vpms.service;

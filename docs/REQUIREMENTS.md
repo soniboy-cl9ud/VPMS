@@ -42,18 +42,21 @@ for the detailed data model, business rules and installation sequence.
 
 Baseline commit `c7aabb4` adds the Java 21/Maven/JavaFX foundation, vehicle hierarchy,
 configuration handling, optional JDBC health check, database scripts and unit tests.
-The JavaFX source currently exposes vehicle validation and a database-check button;
-it does not implement authenticated parking, billing or reporting screens.
+The current login milestone adds bcrypt application password provisioning,
+Admin/Employee authentication and a location-scoped slot dashboard with refresh
+and logout. It does not implement parking mutations, billing or reporting screens.
 
 On 19 October 2026 local inspection confirmed Temurin 21.0.12.1, Maven 3.10.0,
 MySQL Server 8.4.11 with the MySQL84 service running, VS Code 1.142.0 and Git
 2.55.0.windows.2. The inherited shell selects Oracle Java 8 and does not expose
 Maven on PATH; select the installed Java 21 and Maven paths as described in setup.
-Installed MySQL and a running service do not prove that the VPMS schema is installed.
+Subsequent setup verified schema 1.0.0, both SQL assertion PASS messages and the
+JDBC connection using private runtime settings. See [login verification](VERIFICATION.md)
+for the current 38-test result and the remaining interactive password/login check.
 
 Before calling the project complete:
 
-- [ ] Verify schema installation and the database assertions in a suitable local
+- [x] Verify schema installation and the database assertions in a suitable local
   development database; verify the JDBC health check with private configuration.
 - [ ] Implement and exercise employee/admin authentication and authorization.
 - [ ] Exercise slot selection, check-in/out, fees, payments and balances through

@@ -1,0 +1,172 @@
+package com.vpms.controller;
+
+import com.vpms.model.*;
+import com.vpms.service.*;
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import java.util.List;
+import java.util.concurrent.*;
+import java.util.function.BooleanSupplier;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Opt-in desktop smoke test. All credentials and dashboard records are synthetic. */
+@EnabledIfSystemProperty(named = "vpms.ui.tests", matches = "true")
+class UiSmokeTest {
+    private Stage stage;
+    private ApplicationController controller;
+
+    @Test
+    void loginSetupDashboardRolesAndLogoutWorkAcrossBackgroundRequests() throws Exception {
+        Platform.startup(() -> {});
+        Platform.setImplicitExit(false);
+        FakeBackend backend = new FakeBackend();
+        try {
+            fx(() -> {
+                stage = new Stage();
+                stage.setOpacity(0);
+                controller = new ApplicationController(stage, backend);
+                controller.showLogin();
+                stage.show();
+                click("open-password-setup");
+                assertNotNull(node("setup-save"));
+                assertEquals("", ((PasswordField) node("setup-owner-password")).getText());
+                ((PasswordField) node("setup-owner-password")).setText("synthetic-owner");
+                ((PasswordField) node("setup-new-password")).setText("Synthetic-new-password!");
+                ((PasswordField) node("setup-confirm-password")).setText("Synthetic-new-password!");
+                click("setup-save");
+                return null;
+            });
+            until(() -> label("setup-status").startsWith("Password saved"));
+            capture("setup");
+            fx(() -> { click("setup-back"); signIn("admin", "wrong"); return null; });
+            until(() -> label("login-status").startsWith("Invalid username"));
+            fx(() -> {
+                assertEquals("", ((PasswordField) node("login-password")).getText());
+                signIn("admin", "Synthetic-ui-password!");
+                return null;
+            });
+            until(() -> label("dashboard-counts").contains("Occupied: 1"));
+            fx(() -> {
+                assertEquals(2, ((ComboBox<?>) node("dashboard-locations")).getItems().size());
+                @SuppressWarnings("unchecked") var locations = (ComboBox<ParkingLocation>) node("dashboard-locations");
+                locations.getSelectionModel().select(1);
+                return null;
+            });
+            until(() -> label("dashboard-counts").contains("Disabled: 1"));
+            capture("dashboard");
+            fx(() -> { click("dashboard-logout"); return null; });
+            fx(() -> {
+                assertEquals("", ((TextField) node("login-username")).getText());
+                signIn("campus.staff", "Synthetic-ui-password!");
+                return null;
+            });
+            until(() -> label("dashboard-counts").contains("Occupied: 1"));
+            fx(() -> {
+                assertEquals(1, ((ComboBox<?>) node("dashboard-locations")).getItems().size());
+                backend.block = true;
+                click("dashboard-refresh");
+                return null;
+            });
+            assertTrue(backend.started.await(10, TimeUnit.SECONDS));
+            fx(() -> { click("dashboard-logout"); return null; });
+            backend.release.countDown();
+            assertTrue(backend.finished.await(10, TimeUnit.SECONDS));
+            Thread.sleep(150);
+            fx(() -> {
+                assertNotNull(node("login-submit"));
+                assertNull(node("dashboard-slots"));
+                return null;
+            });
+            capture("login");
+        } finally {
+            backend.release.countDown();
+            fx(() -> { if (controller != null) controller.close(); if (stage != null) stage.close(); return null; });
+            Platform.exit();
+        }
+    }
+
+    private Node node(String id) { return stage.getScene().lookup("#" + id); }
+    private String label(String id) {
+        Node found = node(id);
+        return found instanceof Label value ? value.getText() : "";
+    }
+    private void click(String id) { ((Button) node(id)).fire(); }
+    private void signIn(String username, String password) {
+        ((TextField) node("login-username")).setText(username);
+        ((PasswordField) node("login-password")).setText(password);
+        click("login-submit");
+    }
+    private void until(BooleanSupplier condition) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12);
+        while (System.nanoTime() < deadline) {
+            if (fx(condition::getAsBoolean)) return;
+            Thread.sleep(25);
+        }
+        fail("Timed out waiting for UI transition");
+    }
+    private static <T> T fx(Callable<T> action) throws Exception {
+        FutureTask<T> future = new FutureTask<>(action);
+        Platform.runLater(future);
+        return future.get(15, TimeUnit.SECONDS);
+    }
+    private void capture(String name) throws Exception {
+        fx(() -> {
+            if (stage.getScene().getRoot() instanceof ScrollPane scroll) scroll.setVvalue(0);
+            return null;
+        });
+        Thread.sleep(150); // Allow the ScrollPane's viewport to render after scrolling.
+        fx(() -> {
+        stage.getScene().getRoot().applyCss();
+        stage.getScene().getRoot().layout();
+        var image = stage.getScene().snapshot(null);
+        int width = (int) image.getWidth();
+        int height = (int) image.getHeight();
+        var output = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++)
+            output.setRGB(x, y, image.getPixelReader().getArgb(x, y));
+        var directory = java.nio.file.Path.of("target", "ui-smoke");
+        java.nio.file.Files.createDirectories(directory);
+        javax.imageio.ImageIO.write(output, "png", directory.resolve(name + ".png").toFile());
+        return null;
+        });
+    }
+
+    private static final class FakeBackend implements VpmsBackend {
+        volatile boolean block;
+        final CountDownLatch started = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        final CountDownLatch finished = new CountDownLatch(1);
+        public AuthenticatedUser login(String name, char[] password) throws Exception {
+            try {
+                if (!java.util.Arrays.equals(password, "Synthetic-ui-password!".toCharArray()))
+                    throw new AuthenticationException();
+                return new AuthenticatedUser(name.equals("admin") ? 1 : 2, name, "Synthetic " + name,
+                        name.equals("admin") ? UserRole.ADMIN : UserRole.EMPLOYEE);
+            } finally { java.util.Arrays.fill(password, '\0'); }
+        }
+        public List<ParkingLocation> locations(AuthenticatedUser user) {
+            var campus = new ParkingLocation(1, "CAMPUS", "College Main Gate", "Synthetic campus address", true);
+            var market = new ParkingLocation(2, "MARKET", "City Market Parking", "Synthetic market address", true);
+            return user.role() == UserRole.ADMIN ? List.of(campus, market) : List.of(campus);
+        }
+        public List<ParkingSlot> slots(AuthenticatedUser user, long location) throws Exception {
+            if (block) {
+                started.countDown();
+                release.await(10, TimeUnit.SECONDS);
+                finished.countDown();
+            }
+            return List.of(new ParkingSlot(1, "B-01", "Two wheeler", ParkingSlot.Availability.AVAILABLE),
+                    new ParkingSlot(2, "C-01", "Light four wheeler", location == 1
+                            ? ParkingSlot.Availability.OCCUPIED : ParkingSlot.Availability.DISABLED));
+        }
+        public boolean checkDatabase() { return true; }
+        public void setPassword(String owner, char[] secret, String account, char[] first, char[] second) {
+            assertEquals("admin", account);
+            assertArrayEquals(first, second);
+        }
+    }
+}

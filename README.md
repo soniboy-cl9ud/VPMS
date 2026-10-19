@@ -1,7 +1,7 @@
 # VPMS — Vehicle Parking Management System
 
-A Java 21, Maven, JavaFX and MySQL college project. This milestone supplies the
-application foundation; parking operations and authentication come next.
+A Java 21, Maven, JavaFX and MySQL college project. The current milestone adds
+Admin/Employee login, local password setup and a location-scoped slot dashboard.
 
 See [confirmed requirements and delivery scope](docs/REQUIREMENTS.md) for the
 20 October 2026 deadline and remaining acceptance work.
@@ -15,9 +15,10 @@ mvn clean verify
 mvn javafx:run
 ```
 
-The screen opens without MySQL credentials. Enter a registration number and choose
-a vehicle category to try validation. The optional database button checks connectivity
-and schema version without writing data.
+The sign-in screen opens without connecting automatically. On first use, select
+**Set up application passwords** and follow [login setup](docs/LOGIN.md). The database
+button checks connectivity and schema version without writing data. After signing
+in, view permitted locations and current slot availability, refresh, or log out.
 
 See [Windows setup and milestone commit](docs/SETUP.md) for JDK/Maven configuration,
 private database settings, schema installation and verification steps.
@@ -29,15 +30,15 @@ pom.xml                              Java 21 build, JavaFX, JDBC driver, JUnit
 config/database.properties.example   Safe configuration template
 src/main/java/com/vpms/
   Launcher.java                      Application entry point
-  VpmsApplication.java               Initial JavaFX screen
+  VpmsApplication.java               JavaFX application lifecycle
   model/                             Abstract Vehicle + three subclasses + enum
   config/                            Environment/local-file configuration
   db/                                Connection factory and manual health check
-  controller/                        Reserved for screen controllers
-  service/                           Reserved for authenticated workflows
-  dao/                               Reserved for persistence adapters
-src/main/resources/com/vpms/          Future FXML, CSS and images
-src/test/java/com/vpms/               Unit tests; no database required
+  controller/                        Login, password setup and dashboard screens
+  service/                           Authentication, passwords and scoped reads
+  dao/                               Prepared JDBC queries and credential records
+src/main/resources/com/vpms/          Application CSS and future resources
+src/test/java/com/vpms/               Unit tests and opt-in database/UI checks
 database/                            Existing schema, seed, checks and access role
 docs/SETUP.md                        Installation and validation guide
 ```
@@ -47,10 +48,14 @@ Vehicle categories match the database: `TWO_WHEELER`, `LIGHT_FOUR_WHEELER` and
 or digits. Spaces and hyphens are removed. Fees belong to location-specific rate
 versions captured by parking sessions, so vehicle classes do not hardcode rates.
 
-Future work: authenticate ADMIN/EMPLOYEE users, build location-aware services and
-DAOs, implement check-in/check-out through the existing stored procedures, and then
-add billing, fines, payments and reports. Seed accounts with NULL password hashes
-must remain unable to log in. See [database design](database/README.md).
+Admin accounts see all locations; employees see only their current assignments.
+Roles and location access are checked in MySQL for every dashboard read. Disabled
+users cannot log in or reload dashboard data. Passwords use salted bcrypt at cost
+12; NULL, plaintext and unsupported hashes cannot enable login. No passwords are
+shipped. See [login setup and verification](docs/LOGIN.md).
+
+Future work: implement check-in/check-out through the existing stored procedures,
+then add billing, fines, payments and reports. See [database design](database/README.md).
 
 ## Build notes
 

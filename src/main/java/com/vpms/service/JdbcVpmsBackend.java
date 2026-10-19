@@ -1,0 +1,58 @@
+package com.vpms.service;
+
+import com.vpms.config.DatabaseConfig;
+import com.vpms.dao.JdbcParkingReadRepository;
+import com.vpms.dao.JdbcUserRepository;
+import com.vpms.db.ConnectionFactory;
+import com.vpms.db.DatabaseHealthCheck;
+import com.vpms.model.AuthenticatedUser;
+import com.vpms.model.ParkingLocation;
+import com.vpms.model.ParkingSlot;
+import java.util.List;
+
+public final class JdbcVpmsBackend implements VpmsBackend {
+    // Initialized lazily by a background request, so bcrypt never delays the UI thread.
+    private static final class Hashes {
+        private static final PasswordHasher INSTANCE = new PasswordHasher();
+    }
+
+    @Override
+    public AuthenticatedUser login(String username, char[] password) throws Exception {
+        try {
+            return new AuthenticationService(new JdbcUserRepository(
+                    new ConnectionFactory(DatabaseConfig.load())), Hashes.INSTANCE).login(username, password);
+        } finally {
+            if (password != null) java.util.Arrays.fill(password, '\0');
+        }
+    }
+
+    private DashboardService dashboard() throws Exception {
+        return new DashboardService(new JdbcParkingReadRepository(new ConnectionFactory(DatabaseConfig.load())));
+    }
+
+    @Override
+    public List<ParkingLocation> locations(AuthenticatedUser user) throws Exception {
+        return dashboard().locations(user);
+    }
+
+    @Override
+    public List<ParkingSlot> slots(AuthenticatedUser user, long locationId) throws Exception {
+        return dashboard().slots(user, locationId);
+    }
+
+    @Override
+    public boolean checkDatabase() throws Exception { return DatabaseHealthCheck.check(); }
+
+    @Override
+    public void setPassword(String owner, char[] ownerPassword, String username,
+                            char[] newPassword, char[] confirmation) throws Exception {
+        try {
+            new PasswordProvisioner(DatabaseConfig.load(), Hashes.INSTANCE)
+                    .setPassword(owner, ownerPassword, username, newPassword, confirmation);
+        } finally {
+            if (ownerPassword != null) java.util.Arrays.fill(ownerPassword, '\0');
+            if (newPassword != null) java.util.Arrays.fill(newPassword, '\0');
+            if (confirmation != null) java.util.Arrays.fill(confirmation, '\0');
+        }
+    }
+}

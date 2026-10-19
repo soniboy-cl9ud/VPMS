@@ -30,7 +30,7 @@ public final class DatabaseConfig {
     }
 
     public static DatabaseConfig load() throws IOException {
-        return load(Path.of("config", "database.properties"), System.getenv());
+        return load(Path.of(System.getProperty("vpms.config", "config/database.properties")), System.getenv());
     }
 
     static DatabaseConfig load(Path file, Map<String, String> environment) throws IOException {
@@ -49,6 +49,11 @@ public final class DatabaseConfig {
     public String url() { return url; }
     public String username() { return username; }
     public String password() { return password; }
+
+    /** Administrator credentials are used only for explicit local password setup. */
+    public DatabaseConfig withCredentials(String username, char[] password) {
+        return new DatabaseConfig(url, username, new String(password));
+    }
 
     @Override
     public String toString() {

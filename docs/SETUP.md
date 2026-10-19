@@ -1,5 +1,8 @@
 # Windows setup and first milestone
 
+The current application now opens a sign-in screen. Once the database connection
+is configured, follow [application password setup and dashboard verification](LOGIN.md).
+
 ## 1. Use the existing repository
 
 ```powershell
@@ -45,9 +48,10 @@ mvn javafx:run
 ```
 
 The first build downloads Maven plugins and dependencies and requires internet.
-Expected: BUILD SUCCESS, all unit tests pass, then a VPMS Foundation window opens.
-Try `mh-12-ab-1234` in each category: it should display `MH12AB1234`. Try `ABC`:
-it should display a validation message. Close the window to end the run.
+Expected: BUILD SUCCESS, all unit tests pass, then a VPMS sign-in window opens.
+The database-check button is available before login. After password setup and login,
+the dashboard's collapsible vehicle validator accepts `mh-12-ab-1234` as `MH12AB1234`
+and rejects `ABC`. Close the window to end the run.
 The GUI needs an interactive Windows desktop; unit tests do not.
 
 ## 4. Install or verify the database
@@ -127,6 +131,6 @@ git commit -m "Add Java 21 Maven JavaFX foundation and vehicle hierarchy"
 git push origin main
 ```
 
-This milestone does not add login, parking persistence or billing screens. The next
-step is authenticated user context and location-aware read services before enabling
-parking procedures in the UI.
+The current milestone adds login and location-aware read services. Follow LOGIN.md
+to configure the seeded application passwords. Parking check-in/out and billing
+screens are the next step.
