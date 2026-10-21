@@ -85,6 +85,12 @@ is **ADMIN-only**, including the history query boundary; employee financial scre
 continue to show authorized location bills/receipts and the existing fine warning.
 See [payment recovery](../docs/PAYMENTS.md) and [admin history](../docs/VEHICLE_HISTORY.md).
 
+Version 0.7.0 adds fine issue and employee-requested/Admin-decided waiver screens
+using `sp_issue_fine`, `sp_request_waiver` and `sp_decide_waiver`. No migration or new
+runtime grants are required. Original charges remain immutable; decisions and
+payments use the existing serialized fine ledger and audit trail. See [fine/waiver
+workflow and uncertain outcomes](../docs/FINES.md).
+
 MySQL does not provide application-user row filtering here. The shared desktop database login can read the tables, including hashes for login verification. Java must authenticate the human user, retain their actor ID in trusted session state, check read permissions, and use location-scoped prepared queries for staff screens. Never accept the actor ID or role from a form. The procedure actor parameter is **not** independent authentication: someone with direct runtime database credentials could impersonate another actor. Keep the DB local and credentials private; a later multi-client deployment should move JDBC and authentication into a trusted server API.
 
 ## JDBC write API

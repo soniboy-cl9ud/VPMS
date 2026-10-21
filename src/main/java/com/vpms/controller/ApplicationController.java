@@ -215,6 +215,8 @@ public final class ApplicationController implements AutoCloseable {
         Tab paymentsTab=new Tab("Payments",paymentsPane);
         dashboardTabs.getTabs().addAll(slotsTab, billsTab, paymentsTab);
         if (actor.role()==UserRole.ADMIN) dashboardTabs.getTabs().add(new Tab("Vehicle history",new VehicleHistoryPane(backend,actor,background)));
+        FinesPane finesPane=new FinesPane(backend,actor,background,writing,billsPane::refresh);
+        Tab finesTab=new Tab("Fines & waivers",finesPane);dashboardTabs.getTabs().add(finesTab);
         billsPane.onCollectPayment(bill -> {
             paymentsPane.selectBill(bill);
             if (dashboardTabs.getSelectionModel().getSelectedItem()==paymentsTab) paymentsPane.refresh();
@@ -223,6 +225,7 @@ public final class ApplicationController implements AutoCloseable {
         dashboardTabs.getSelectionModel().selectedItemProperty().addListener((observable, old, selected) -> {
             if (selected == billsTab) billsPane.refresh();
             if (selected == paymentsTab) paymentsPane.refresh();
+            if (selected == finesTab) finesPane.refresh();
         });
         TabPane workflowTabs = new TabPane();
         workflowTabs.setId("slot-workflows");
@@ -367,8 +370,10 @@ public final class ApplicationController implements AutoCloseable {
             checkoutPane.select(value, null);
             billsPane.setLocation(value);
             paymentsPane.setLocation(value);
+            finesPane.setLocation(value);
             if (dashboardTabs.getSelectionModel().getSelectedItem() == billsTab) billsPane.refresh();
             if (dashboardTabs.getSelectionModel().getSelectedItem() == paymentsTab) paymentsPane.refresh();
+            if (dashboardTabs.getSelectionModel().getSelectedItem() == finesTab) finesPane.refresh();
             loadSlots.accept(value);
         });
         refresh.setOnAction(event -> loadLocations.run());

@@ -20,6 +20,10 @@ import com.vpms.model.PaymentResult;
 import com.vpms.model.VehicleHistory;
 import com.vpms.dao.JdbcPaymentRepository;
 import com.vpms.dao.JdbcVehicleHistoryRepository;
+import com.vpms.dao.JdbcFineRepository;
+import com.vpms.model.FineWorkspace;
+import com.vpms.model.FineActionResult;
+import java.math.BigDecimal;
 import java.util.List;
 
 public final class JdbcVpmsBackend implements VpmsBackend {
@@ -97,6 +101,21 @@ public final class JdbcVpmsBackend implements VpmsBackend {
     }
     @Override public VehicleHistory vehicleHistory(AuthenticatedUser user, String plate) throws Exception {
         return new VehicleHistoryService(new JdbcVehicleHistoryRepository(new ConnectionFactory(DatabaseConfig.load()))).search(user, plate);
+    }
+
+    private FineService fineService() throws Exception {
+        var connections=new ConnectionFactory(DatabaseConfig.load());
+        return new FineService(new DashboardService(new JdbcParkingReadRepository(connections)),new JdbcFineRepository(connections));
+    }
+    @Override public FineWorkspace fines(AuthenticatedUser user,long location) throws Exception { return fineService().workspace(user,location); }
+    @Override public FineActionResult issueFine(AuthenticatedUser user,long location,long session,BigDecimal amount,String reason) throws Exception {
+        return fineService().issue(user,location,session,amount,reason);
+    }
+    @Override public FineActionResult requestWaiver(AuthenticatedUser user,long location,long fine,BigDecimal amount,String reason) throws Exception {
+        return fineService().request(user,location,fine,amount,reason);
+    }
+    @Override public FineActionResult decideWaiver(AuthenticatedUser user,long location,long waiver,boolean approve,BigDecimal amount,String reason) throws Exception {
+        return fineService().decide(user,location,waiver,approve,amount,reason);
     }
 
     @Override

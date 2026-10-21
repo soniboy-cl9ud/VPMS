@@ -6,6 +6,8 @@ The current application requires schema 1.1.0. Existing installations should fol
 the [overstay upgrade instructions](OVERSTAY.md); do not recreate the database.
 Version 0.6.0 payments and Admin vehicle search use this same schema. Restart the
 application and follow [payments](PAYMENTS.md) / [vehicle history](VEHICLE_HISTORY.md).
+Version 0.7.0 also uses schema 1.1.0. Open **Fines & waivers** after restarting and
+follow the [multi-account fine/waiver guide](FINES.md).
 
 ## 1. Use the existing repository
 

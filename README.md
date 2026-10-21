@@ -11,6 +11,11 @@ Version 0.6.0 adds **Payments** (Cash/UPI/Card records, partial/full settlement,
 saved receipts and recovery of interrupted requests) and an **Admin-only Vehicle
 history** search across all locations. Existing schema 1.1.0 needs no further upgrade.
 
+Version 0.7.0 adds **Fines & waivers**: authorized staff can issue manual fines,
+Employees can request reductions, and a different Admin can approve fully/partially
+or reject with reasons. Fine balances, decisions and audit history persist. See
+[fine and waiver workflows](docs/FINES.md). This release also uses schema 1.1.0.
+
 See [confirmed requirements and delivery scope](docs/REQUIREMENTS.md) for the
 20 October 2026 deadline and remaining acceptance work.
 
@@ -74,7 +79,7 @@ shipped. See [login setup and verification](docs/LOGIN.md).
 
 Check-in and checkout use the existing stored procedures and authenticated actor.
 The database calculates the final bill with the captured rate and started-hour policy.
-Future work: manual fine/waiver screens and consolidated operational reports.
+Future work: Admin slot management, consolidated operational reports and final UI/demo preparation.
 See [database design](database/README.md).
 
 ## Build notes

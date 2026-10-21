@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.vpms</groupId>
     <artifactId>vpms</artifactId>
-    <version>0.6.0-SNAPSHOT</version>
+    <version>0.7.0-SNAPSHOT</version>
     <name>Vehicle Parking Management System</name>
     <properties>
         <maven.compiler.release>21</maven.compiler.release>

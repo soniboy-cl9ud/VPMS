@@ -262,6 +262,7 @@ class UiSmokeTest {
             until(() -> label("dashboard-counts").contains("Disabled: 1"));
             fx(() -> { ((TabPane)node("dashboard-tabs")).getSelectionModel().select(2);return null; });
             until(() -> node("payment-receipts") instanceof TableView<?> table && table.getItems().size()==3);
+            exerciseFines(backend);
             fx(() -> { click("dashboard-logout"); return null; });
             fx(() -> {
                 assertEquals("", ((TextField) node("login-username")).getText());
@@ -293,9 +294,73 @@ class UiSmokeTest {
             backend.release.countDown();
             backend.checkoutRelease.countDown();
             backend.paymentRelease.countDown();backend.historyRelease.countDown();
+            backend.fineRelease.countDown();
             fx(() -> { if (controller != null) controller.close(); if (stage != null) stage.close(); return null; });
             Platform.exit();
         }
+    }
+
+    private void openDashboardTab(String title) {
+        var tabs=(TabPane)node("dashboard-tabs");tabs.getSelectionModel().select(tabs.getTabs().stream().filter(tab -> tab.getText().equals(title)).findFirst().orElseThrow());
+    }
+    private void openFineSection(int index) {((TabPane)node("fine-sections")).getSelectionModel().select(index);}
+    private void text(String id,String value) {((TextInputControl)node(id)).setText(value);}
+    private void switchUser(String name) throws Exception {
+        fx(() -> {click("dashboard-logout");signIn(name,"Synthetic-ui-password!");return null;});
+        until(() -> label("dashboard-counts").contains("Occupied: 1"));
+        fx(() -> {openDashboardTab("Fines & waivers");return null;});
+        until(() -> label("fine-status").contains("pending requests"));
+    }
+    private void exerciseFines(FakeBackend backend) throws Exception {
+        fx(() -> {((ComboBox<?>)node("dashboard-locations")).getSelectionModel().select(0);return null;});
+        until(() -> label("dashboard-counts").contains("Occupied: 1"));
+        fx(() -> {openDashboardTab("Fines & waivers");return null;});
+        until(() -> label("fine-status").contains("0 fines"));
+        fx(() -> {assertNull(node("waiver-request"));text("fine-amount","500");click("fine-issue");return null;});
+        until(() -> label("fine-status").contains("reason"));
+        fx(() -> {text("fine-reason","Vehicle blocks the marked lane");backend.failFineOnce=true;click("fine-issue");return null;});
+        until(() -> label("fine-status").contains("outcome is unconfirmed") && !((Button)node("fine-review-complete")).isDisabled());
+        fx(() -> {
+            assertTrue(((Button)node("fine-issue")).isDisabled());click("fine-review-complete");
+            backend.holdFine=true;click("fine-issue");click("fine-issue");return null;
+        });
+        assertTrue(backend.fineStarted.await(10,TimeUnit.SECONDS));
+        fx(() -> {assertTrue(((Button)node("dashboard-logout")).isDisabled());assertTrue(((Button)node("fine-issue")).isDisabled());return null;});
+        backend.fineRelease.countDown();
+        until(() -> label("fine-status").contains("Saved fine #801") && label("fine-details").contains("Due INR 500.00"));
+        fx(() -> {assertEquals(2,backend.fineIssueCalls);assertTrue(label("fine-details").contains("Due INR 500.00"));return null;});
+        capture("manual-fine");
+        capture("fine-forms",1);
+        awaitEmployeeRequest("300","Faded parking markings");
+        capture("employee-waiver");
+        switchUser("admin");
+        fx(() -> {openFineSection(1);text("waiver-approval-amount","400");text("waiver-decision-reason","Review evidence");click("waiver-approve");return null;});
+        until(() -> label("fine-status").contains("exceeds"));
+        fx(() -> {text("waiver-approval-amount","200");text("waiver-decision-reason","Partial relief for faded markings");click("waiver-approve");return null;});
+        until(() -> label("fine-status").contains("Saved waiver decision #901") && node("waiver-details") instanceof TextArea text && text.getText().contains("APPROVED"));
+        fx(() -> {assertTrue(((TextArea)node("waiver-details")).getText().contains("APPROVED"));assertTrue(((Button)node("waiver-approve")).isDisabled());return null;});
+        capture("admin-waiver-decision");
+        capture("admin-waiver-details",1);
+        awaitEmployeeRequest("100","Further reduction requested");
+        switchUser("admin");
+        fx(() -> {openFineSection(1);text("waiver-decision-reason","No additional supporting evidence");click("waiver-reject");return null;});
+        until(() -> label("fine-status").contains("Saved waiver decision #902") && node("waiver-details") instanceof TextArea text && text.getText().contains("REJECTED"));
+        fx(() -> {
+            assertTrue(((TextArea)node("waiver-details")).getText().contains("REJECTED"));openFineSection(0);
+            assertTrue(label("fine-details").contains("Original INR 500.00"));assertTrue(label("fine-details").contains("Waived INR 200.00"));
+            assertTrue(label("fine-details").contains("Due INR 300.00"));openDashboardTab("Payments");return null;
+        });
+        until(() -> node("payment-target") instanceof ComboBox<?> choices && choices.getValue() instanceof PaymentTarget target && target.id()==801);
+        fx(() -> {click("payment-submit");return null;});
+        until(() -> label("payment-status").contains("Receipt #704"));
+        fx(() -> {openDashboardTab("Fines & waivers");return null;});
+        until(() -> label("fine-details").contains("Due INR 0.00"));
+        fx(() -> {assertTrue(label("fine-details").contains("Paid INR 300.00"));assertEquals(2,backend.manualWaivers.size());return null;});
+    }
+    private void awaitEmployeeRequest(String amount,String reason) throws Exception {
+        switchUser("campus.staff");
+        fx(() -> {assertNull(node("waiver-approve"));text("waiver-request-amount",amount);text("waiver-request-reason",reason);click("waiver-request");return null;});
+        until(() -> label("fine-status").contains("Saved waiver request") && node("waiver-details") instanceof TextArea text && text.getText().contains("PENDING"));
     }
 
     private Node node(String id) { return stage.getScene().lookup("#" + id); }
@@ -325,8 +390,11 @@ class UiSmokeTest {
         return future.get(15, TimeUnit.SECONDS);
     }
     private void capture(String name) throws Exception {
+        capture(name,0);
+    }
+    private void capture(String name,double scrollPosition) throws Exception {
         fx(() -> {
-            if (stage.getScene().getRoot() instanceof ScrollPane scroll) scroll.setVvalue(0);
+            if (stage.getScene().getRoot() instanceof ScrollPane scroll) scroll.setVvalue(scrollPosition);
             return null;
         });
         Thread.sleep(150); // Allow the ScrollPane's viewport to render after scrolling.
@@ -361,6 +429,11 @@ class UiSmokeTest {
         volatile PendingPayment pending;
         volatile boolean holdPayment,losePaymentResponseOnce,holdHistory;
         volatile int paymentCalls;
+        volatile boolean failFineOnce,holdFine;
+        volatile int fineIssueCalls;
+        final CountDownLatch fineStarted=new CountDownLatch(1),fineRelease=new CountDownLatch(1);
+        final java.util.Map<Long,FineRecord> manualFines=new ConcurrentHashMap<>();
+        final java.util.Map<Long,WaiverRecord> manualWaivers=new ConcurrentHashMap<>();
         final CountDownLatch paymentStarted=new CountDownLatch(1),paymentRelease=new CountDownLatch(1);
         final CountDownLatch historyStarted=new CountDownLatch(1),historyRelease=new CountDownLatch(1),historyFinished=new CountDownLatch(1);
         final java.util.Set<Long> assigned = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -440,6 +513,8 @@ class UiSmokeTest {
                 if(bill.overstayFine()!=null) { var fine=bill.overstayFine();targets.add(new PaymentTarget(PaymentKind.FINE,fine.fineId(),location,
                         bill.sessionId(),bill.registrationNumber(),"Overstay fine",fine.amount(),fine.paid(),fine.waived(),fine.outstanding())); }
             }
+            for(var fine:manualFines.values()) if(fine.locationId()==location)
+                targets.add(new PaymentTarget(PaymentKind.FINE,fine.id(),location,fine.sessionId(),fine.plate(),fine.reason(),fine.amount(),fine.paid(),fine.waived(),fine.outstanding()));
             return new PaymentWorkspace(targets,savedPayments.values().stream().filter(value -> value.locationId()==location)
                     .sorted(java.util.Comparator.comparingLong(PaymentReceipt::id).reversed()).toList(),java.util.Optional.ofNullable(pending));
         }
@@ -449,6 +524,13 @@ class UiSmokeTest {
             if (existing!=null) { pending=null; return new PaymentResult(existing.id(),java.util.Optional.of(existing),true,false); }
             pending=new PendingPayment(user.id(),location,draft);
             if(holdPayment) { paymentStarted.countDown();paymentRelease.await(10,TimeUnit.SECONDS); }
+            if(draft.kind()==PaymentKind.FINE && manualFines.containsKey(draft.targetId())) {
+                var fine=manualFines.get(draft.targetId());
+                if(draft.amount().compareTo(fine.outstanding())>0) throw new PaymentException("Amount exceeds balance.");
+                var receipt=new PaymentReceipt(701+savedPayments.size(),draft.kind(),fine.id(),location,"Synthetic Campus",fine.plate(),draft.amount(),draft.method(),draft.reference(),draft.requestKey(),user.id(),user.displayName(),java.time.Instant.now());
+                manualFines.put(fine.id(),new FineRecord(fine.id(),fine.sessionId(),fine.locationId(),fine.plate(),fine.slotCode(),fine.kind(),fine.reason(),fine.amount(),fine.paid().add(draft.amount()),fine.waived(),fine.outstanding().subtract(draft.amount()),fine.issuedById(),fine.issuedBy(),fine.issuedAt()));
+                savedPayments.put(draft.requestKey(),receipt);pending=null;return new PaymentResult(receipt.id(),java.util.Optional.of(receipt),false,false);
+            }
             var bill=savedBills.get(location);
             var due=draft.kind()==PaymentKind.PARKING ? bill.outstandingAmount() : bill.overstayFine().outstanding();
             if (draft.amount().compareTo(due)>0) { pending=null;throw new PaymentException("Amount exceeds balance."); }
@@ -474,6 +556,37 @@ class UiSmokeTest {
                     502L,1,new java.math.BigDecimal("20.00"),java.math.BigDecimal.ZERO,new java.math.BigDecimal("20.00")),
                     new VehicleHistory.Visit(100,1,"Synthetic Campus","CAMPUS","Campus address","C-01",VehicleCategory.TWO_WHEELER,
                     entry,null,new java.math.BigDecimal("20.00"),"Synthetic staff",null,null,null,0,null,null,null)),List.of(),List.of(),List.of());
+        }
+        public FineWorkspace fines(AuthenticatedUser user,long location) {
+            return new FineWorkspace(user.role(),List.of(new FineVisit(99,location,"MH12AB1234","C-01",java.time.Instant.parse("2026-10-19T06:00:00Z"),null)),
+                    manualFines.values().stream().filter(value -> value.locationId()==location).toList(),manualWaivers.values().stream().filter(value -> value.locationId()==location)
+                    .map(value -> new WaiverRecord(value.id(),value.fineId(),value.sessionId(),value.locationId(),value.plate(),value.requestedAmount(),value.requestReason(),value.requestedById(),value.requestedBy(),value.requestedAt(),value.status(),value.approvedAmount(),value.decidedById(),value.decidedBy(),value.decidedAt(),value.decisionReason(),manualFines.get(value.fineId()).outstanding()))
+                    .sorted(java.util.Comparator.comparingLong(WaiverRecord::id).reversed()).toList());
+        }
+        public FineActionResult issueFine(AuthenticatedUser user,long location,long session,java.math.BigDecimal amount,String reason) throws Exception {
+            validateFine(amount,reason);fineIssueCalls++;
+            if(failFineOnce) {failFineOnce=false;throw new java.sql.SQLException("Synthetic unconfirmed fine","08S01");}
+            if(holdFine) {fineStarted.countDown();fineRelease.await(10,TimeUnit.SECONDS);}
+            manualFines.put(801L,new FineRecord(801,session,location,"MH12AB1234","C-01","MANUAL",reason,amount.setScale(2),java.math.BigDecimal.ZERO,java.math.BigDecimal.ZERO,amount.setScale(2),user.id(),user.displayName(),java.time.Instant.now()));
+            return new FineActionResult(801,false);
+        }
+        public FineActionResult requestWaiver(AuthenticatedUser user,long location,long fine,java.math.BigDecimal amount,String reason) throws Exception {
+            if(user.role()!=UserRole.EMPLOYEE) throw new SecurityException();validateFine(amount,reason);
+            if(amount.compareTo(manualFines.get(fine).outstanding())>0) throw new FineException("Requested waiver exceeds unpaid amount.");
+            long id=901+manualWaivers.size();manualWaivers.put(id,new WaiverRecord(id,fine,99,location,"MH12AB1234",amount.setScale(2),reason,user.id(),user.displayName(),java.time.Instant.now(),"PENDING",java.math.BigDecimal.ZERO,null,null,null,null,manualFines.get(fine).outstanding()));
+            return new FineActionResult(id,false);
+        }
+        public FineActionResult decideWaiver(AuthenticatedUser user,long location,long waiverId,boolean approve,java.math.BigDecimal amount,String reason) throws Exception {
+            if(user.role()!=UserRole.ADMIN) throw new SecurityException();var waiver=manualWaivers.get(waiverId);var fine=manualFines.get(waiver.fineId());
+            if(approve && (amount.compareTo(waiver.requestedAmount())>0 || amount.compareTo(fine.outstanding())>0)) throw new FineException("Approval exceeds requested or unpaid amount.");
+            if(reason.isBlank()) throw new IllegalArgumentException("Enter a reason.");
+            manualWaivers.put(waiverId,new WaiverRecord(waiverId,waiver.fineId(),waiver.sessionId(),location,waiver.plate(),waiver.requestedAmount(),waiver.requestReason(),waiver.requestedById(),waiver.requestedBy(),waiver.requestedAt(),approve ? "APPROVED" : "REJECTED",amount.setScale(2),user.id(),user.displayName(),java.time.Instant.now(),reason,fine.outstanding().subtract(amount)));
+            manualFines.put(fine.id(),new FineRecord(fine.id(),fine.sessionId(),location,fine.plate(),fine.slotCode(),fine.kind(),fine.reason(),fine.amount(),fine.paid(),fine.waived().add(amount).setScale(2),fine.outstanding().subtract(amount).setScale(2),fine.issuedById(),fine.issuedBy(),fine.issuedAt()));
+            return new FineActionResult(waiverId,false);
+        }
+        private void validateFine(java.math.BigDecimal amount,String reason) {
+            if(amount.signum()<=0 || amount.scale()>2) throw new IllegalArgumentException("Enter a positive amount with at most two decimal places.");
+            if(reason.isBlank()) throw new IllegalArgumentException("Enter a reason.");
         }
         public void setPassword(String owner, char[] secret, String account, char[] first, char[] second) {
             assertEquals("admin", account);

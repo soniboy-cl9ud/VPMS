@@ -29,6 +29,10 @@ for the detailed data model, business rules and installation sequence.
   to session/rate data rather than hardcoded vehicle-class prices.
 - Authenticate employee and admin roles, applying role and location permissions.
 - Manage parking slots and parking sessions, including check-in and check-out.
+- Add an Admin-only slot-management screen for creating category-specific slots
+  per location and enabling/disabling them. Retain used slots and their history;
+  the seeded four slots per location are sample capacity, not a limit. This is
+  confirmed additional work and remains pending after the fine/waiver milestone.
 - Calculate parking fees and record payments, fines and outstanding balances.
 - For mall-style parking, default to a 12-hour limit followed by INR 50 per started
   extra hour in addition to normal parking fees (confirmed 20 October 2026). Capture
@@ -56,7 +60,9 @@ check-in. The [checkout milestone](CHECKOUT.md) adds confirmed departure and per
 parking bills. The [overstay milestone](OVERSTAY.md) adds overdue visibility and
 automatic recurring-interval fine calculation. Version 0.6.0 adds [payment collection
 and receipts](PAYMENTS.md) and [admin-only global vehicle history](VEHICLE_HISTORY.md).
-Manual fine/waiver and consolidated reporting screens remain pending.
+Version 0.7.0 adds [manual fine issue and employee-requested/Admin-decided waivers](FINES.md).
+Admin slot management, consolidated reporting screens and final delivery preparation
+remain pending.
 
 On 19 October 2026 local inspection confirmed Temurin 21.0.12.1, Maven 3.10.0,
 MySQL Server 8.4.11 with the MySQL84 service running, VS Code 1.142.0 and Git

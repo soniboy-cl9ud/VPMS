@@ -24,6 +24,7 @@ purpose, plate, location, method/reference, collector, timestamp and request ID.
 Receipts persist in MySQL and can be reopened after logout or restart. Parking bills
 reload their parking/overstay balance after payment. Other manual fines have their
 own balances under Payments and in the admin history report.
+Issue fines and request/decide reductions under **Fines & waivers**; see [FINES.md](FINES.md).
 
 One receipt pays one parking bill **or** one fine. Paying both requires two explicit
 payments; a failed second payment does not undo the first. A receipt records money

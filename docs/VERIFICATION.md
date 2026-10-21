@@ -155,3 +155,36 @@ payment for a known unpaid test bill and reopen its receipt; search a known plat
 as Admin; verify the history tab is absent for an Employee. See [PAYMENTS.md](PAYMENTS.md)
 and [VEHICLE_HISTORY.md](VEHICLE_HISTORY.md). Manual fine issuance, employee waiver
 requests/admin decisions and consolidated operational reports are future screens.
+
+## Manual fines and waivers — 22 October 2026
+
+Build `0.7.0-SNAPSHOT` passed **137 tests, 0 failures, 0 errors, 0 skipped** with all
+database/desktop/financial opt-ins enabled. New coverage comprises fourteen fine
+service tests, six isolated MySQL tests and an expanded synthetic desktop workflow.
+Schema 1.1.0 and existing runtime grants remain sufficient. No successful automated
+fine, waiver or payment was written to the user's live database.
+
+Service checks cover accessible visit selection, amount/reason validation, confirmed
+IDs and single-match recovery after a lost fine response, no automatic replay of an
+unknown issue, pending-request recovery, one-pending-request rejection, request limits,
+Employee-only requests, Admin-only decisions, self-approval after a role change,
+partial/full approval, rejection, repeat-decision recovery and current-balance checks.
+
+Real JDBC checks verify original fine preservation, fine/request/decision audit rows,
+partial approval followed by payment, full approval, rejection, duplicate pending
+request recovery, rejection of excessive approval after a payment, cross-site access,
+inactive users, employee/forged-admin decisions and promoted-requester self-approval.
+Concurrent requests create only one pending request. Concurrent payment/approval
+cannot make paid plus waived exceed the original fine.
+
+The desktop check issues a synthetic INR 500 fine, checks required reasons, the
+uncertain-issue review hold and write/navigation locking, submits an Employee request
+for INR 300, rejects excessive approval, approves INR 200 as Admin, rejects a later
+INR 100 request, then pays the remaining INR 300 through Payments. It verifies
+persisted cross-login state and final original/paid/waived/due values. Fine/waiver
+screenshots, including scrolled form and decision details, were visually inspected.
+
+The user confirmed the prior payment/history milestone works. Interactive acceptance
+of the new fine/waiver screens remains after restart; see [FINES.md](FINES.md).
+Admin slot management is confirmed remaining scope, alongside consolidated reports
+and final UI/testing/setup preparation.
