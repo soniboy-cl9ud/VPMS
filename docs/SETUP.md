@@ -10,6 +10,10 @@ application and follow [payments](PAYMENTS.md) / [vehicle history](VEHICLE_HISTO
 Open **Fines & waivers** after restarting and
 follow the [multi-account fine/waiver guide](FINES.md).
 
+Version 0.9.0 adds Admin reports and CSV export on schema 1.2.0. Follow
+[REPORTS.md](REPORTS.md) to load the additive 40/20/10 presentation layout and
+mixed parking/financial examples, then demonstrate the final feature workflows.
+
 ## 1. Use the existing repository
 
 ```powershell

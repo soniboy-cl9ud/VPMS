@@ -301,6 +301,14 @@ public final class ApplicationController implements AutoCloseable {
                 if(selected==slotAdminTab) slotAdmin.refresh();
             });
         }
+        ReportsPane reports=actor.role()==UserRole.ADMIN ? new ReportsPane(backend,actor,background) : null;
+        Tab reportsTab=reports==null ? null : new Tab("Reports",reports);
+        if(reportsTab!=null) {
+            dashboardTabs.getTabs().add(reportsTab);
+            dashboardTabs.getSelectionModel().selectedItemProperty().addListener((observable,old,selected) -> {
+                if(selected==reportsTab) reports.refresh();
+            });
+        }
         CheckoutPane checkoutPane = new CheckoutPane(backend, actor, background, writing, (location, result) -> {
             loadSlots.accept(location);
             billsPane.showReceipt(location, result);
@@ -380,6 +388,10 @@ public final class ApplicationController implements AutoCloseable {
             billsPane.setLocation(value);
             paymentsPane.setLocation(value);
             finesPane.setLocation(value);
+            if(reports!=null) {
+                reports.setLocation(value);
+                if(dashboardTabs.getSelectionModel().getSelectedItem()==reportsTab) reports.refresh();
+            }
             if(slotAdmin!=null) {
                 slotAdmin.setLocation(value);
                 if(dashboardTabs.getSelectionModel().getSelectedItem()==slotAdminTab) slotAdmin.refresh();

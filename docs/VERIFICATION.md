@@ -212,3 +212,47 @@ Before interactive acceptance, close VPMS and follow [SLOTS.md](SLOTS.md) to ins
 migration 002 as the schema owner. Then confirm a new slot appears under Parking
 slots, disable/re-enable it and check out any existing vehicle normally. Reports
 and final UI/demo preparation remain.
+
+## Feature-complete reports and demo layout — 22 October 2026
+
+Version 0.9.0 passed **155 tests, 0 failures, 0 errors, 0 skipped** with all JavaFX,
+JDBC, overstay, payment, fine, slot and report integration options enabled in the
+isolated runner. The first full passing suite completed at 00:56 IST. Report screen
+snapshots were inspected; a small label-height correction keeps wrapped caveats
+readable. Final installed-source verification is recorded below after integration.
+
+Four report database checks use dedicated synthetic sites, with events exactly at
+IST midnight and one microsecond before it. They confirm daily entry/exit/closing
+occupancy, separately dated bill/fine/payment/approval events, partial payments and
+waivers without join multiplication, collections by method/purpose, current debt
+independent of date filters, all-site consistency, current overdue/maintenance
+counts, rejected non-Admin/inactive accounts and no writes while reporting.
+
+Four report service checks verify the inclusive IST-to-UTC range, range and identity
+validation, future-date rejection and forwarding the original Admin/filter. The
+CSV check verifies separate ledger sections, exact money, quoting and spreadsheet
+formula-text escaping. The expanded JavaFX check generates selected/all-site reports,
+checks rows and summaries, enables export only for a loaded report, clears stale
+results on filter changes, rejects invalid ranges and hides Reports from Employees.
+The native save-dialog interaction remains a manual presentation acceptance step.
+
+The additive demo script was run twice against the isolated database. Assertions
+confirm at least 40/20/10 slots per seeded location, 40 new active examples, ten new
+maintenance cases, four overdue examples, a shared plate across two locations and
+no duplicate slots/sessions/payments/audit entries on repetition. Existing test
+custom slots remain; the campus layout therefore exceeds 70 in that fixture rather
+than deleting or repurposing existing slots to force an exact capacity.
+
+No project data or private settings were copied into the disposable test server.
+The real MySQL84 database still requires the user to run the additive demo setup
+with their schema-owner credentials; no database setup is claimed complete until
+that command succeeds. Reports need no schema migration beyond 1.2.0. Existing
+requirements are implemented; final UI polish, local dataset installation, report
+export and presentation acceptance remain. See [REPORTS.md](REPORTS.md).
+
+Final installed-source verification completed at **00:58 IST on 22 October 2026**:
+**155 tests passed, 0 failures, 0 errors, 0 skipped**, followed by successful
+`0.9.0-SNAPSHOT` packaging. The isolated runner was invoked from the real repository,
+with the strengthened reserved-demo-plate check and corrected wrapped-label heights.
+Final report screenshots were inspected. The normal MySQL84 service/data remained
+untouched; all mutating verification stayed inside the disposable named-pipe server.

@@ -61,8 +61,13 @@ parking bills. The [overstay milestone](OVERSTAY.md) adds overdue visibility and
 automatic recurring-interval fine calculation. Version 0.6.0 adds [payment collection
 and receipts](PAYMENTS.md) and [admin-only global vehicle history](VEHICLE_HISTORY.md).
 Version 0.7.0 adds [manual fine issue and employee-requested/Admin-decided waivers](FINES.md).
-Version 0.8.0 adds [Admin slot management](SLOTS.md). Consolidated reporting screens
-and final delivery preparation remain pending.
+Version 0.8.0 adds [Admin slot management](SLOTS.md). Version 0.9.0 adds
+[Admin reporting, CSV export and the larger presentation layout](REPORTS.md),
+completing the agreed feature implementation. The final milestone is visual polish,
+setup/demo refinement and interactive acceptance; no further feature phase is planned.
+On 22 October 2026 the user chose approximately 40 two-wheeler, 20 light four-wheeler
+and 10 heavy four-wheeler slots with mixed demo states. The implementation applies
+that capacity per existing location, preserving custom slots and earlier records.
 
 On 19 October 2026 local inspection confirmed Temurin 21.0.12.1, Maven 3.10.0,
 MySQL Server 8.4.11 with the MySQL84 service running, VS Code 1.142.0 and Git

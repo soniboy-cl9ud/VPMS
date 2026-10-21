@@ -35,6 +35,7 @@ public interface VpmsBackend {
     List<com.vpms.model.ManagedSlot> managedSlots(AuthenticatedUser user,long location) throws Exception;
     long addSlot(AuthenticatedUser user,long location,String code,com.vpms.model.VehicleCategory category) throws Exception;
     void setSlotEnabled(AuthenticatedUser user,long location,long slot,boolean enabled) throws Exception;
+    com.vpms.model.ParkingReport report(AuthenticatedUser user,com.vpms.model.ReportFilter filter) throws Exception;
     boolean checkDatabase() throws Exception;
     void setPassword(String owner, char[] ownerPassword, String username,
                      char[] newPassword, char[] confirmation) throws Exception;

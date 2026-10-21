@@ -139,3 +139,13 @@ After migration 001, install [migration 002](migrations/002_slot_management.sql)
 the schema owner. Follow [SLOTS.md](../docs/SLOTS.md) for backup and exact steps.
 The app requires schema 1.2.0. Admin-only routines add slots and save maintenance
 settings with audit events. Existing rows are retained; never rerun seed data.
+
+## Reports and expanded demo layout (0.9.0)
+
+Reports read schema 1.2.0 with existing runtime SELECT grants; no new migration is
+needed. See [report semantics and presentation setup](../docs/REPORTS.md). After
+migrations 001/002, the schema owner can run `demo_capacity.sql` to reach at least
+40 bike, 20 light-car and 10 heavy-vehicle slots per seeded location, retaining
+all existing records. Newly owned slots provide occupied, overdue and maintenance
+examples. Completed cases are tracked to make repeated setup safe. Do not rerun
+the baseline seed. Demo actors have NULL password hashes and cannot sign in.

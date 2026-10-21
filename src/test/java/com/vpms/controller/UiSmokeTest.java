@@ -285,6 +285,28 @@ class UiSmokeTest {
             });
             until(() -> label("slot-admin-status").startsWith("Use 1"));
             capture("slot-management",1);
+            fx(() -> {openDashboardTab("Reports");return null;});
+            until(() -> label("report-status").startsWith("Report ready"));
+            fx(() -> {
+                ((DatePicker)node("report-from")).setValue(java.time.LocalDate.of(2026,10,17));
+                ((DatePicker)node("report-to")).setValue(java.time.LocalDate.of(2026,10,18));
+                ((CheckBox)node("report-all-locations")).setSelected(true);
+                assertTrue(((Button)node("report-export")).isDisabled());click("report-generate");return null;
+            });
+            until(() -> label("report-status").startsWith("Report ready"));
+            fx(() -> {
+                assertEquals(4,((TableView<?>)node("report-days")).getItems().size());
+                assertEquals(2,((TableView<?>)node("report-current")).getItems().size());
+                assertFalse(((Button)node("report-export")).isDisabled());
+                assertTrue(label("report-summary").contains("Collected: INR 160.00"));return null;
+            });
+            capture("reports");capture("report-current-balances",1);
+            fx(() -> {((DatePicker)node("report-to")).setValue(java.time.LocalDate.of(2026,10,16));click("report-generate");return null;});
+            until(() -> label("report-status").startsWith("Choose a valid date"));
+            fx(() -> {
+                assertTrue(((TableView<?>)node("report-days")).getItems().isEmpty());
+                assertTrue(((Button)node("report-export")).isDisabled());return null;
+            });
             fx(() -> { click("dashboard-logout"); return null; });
             fx(() -> {
                 assertEquals("", ((TextField) node("login-username")).getText());
@@ -296,6 +318,7 @@ class UiSmokeTest {
                 assertEquals(1, ((ComboBox<?>) node("dashboard-locations")).getItems().size());
                 assertFalse(((TabPane)node("dashboard-tabs")).getTabs().stream().anyMatch(tab -> tab.getText().equals("Vehicle history")));
                 assertNull(node("vehicle-history-pane"));
+                assertFalse(((TabPane)node("dashboard-tabs")).getTabs().stream().anyMatch(tab -> tab.getText().equals("Reports")));
                 assertFalse(((TabPane)node("dashboard-tabs")).getTabs().stream().anyMatch(tab -> tab.getText().equals("Slot management")));
                 backend.block = true;
                 click("dashboard-refresh");
@@ -477,6 +500,21 @@ class UiSmokeTest {
         public void setSlotEnabled(AuthenticatedUser user,long site,long slot,boolean enabled) {
             if(user.role()!=UserRole.ADMIN) throw new SecurityException();var value=managedSlots.get(slot);
             managedSlots.put(slot,new ManagedSlot(slot,value.code(),value.category(),enabled,enabled ? "AVAILABLE" : "DISABLED",null));
+        }
+        public ParkingReport report(AuthenticatedUser user,ReportFilter filter) throws Exception {
+            return new ReportService((actor,scope) -> {
+                var days=new java.util.ArrayList<ParkingReport.Day>();
+                var collections=new java.util.ArrayList<ParkingReport.Collection>();
+                var current=new java.util.ArrayList<ParkingReport.Current>();
+                for(long id:scope.locationId()==null ? new long[]{1,2} : new long[]{scope.locationId()}) {
+                    String name=id==1 ? "Synthetic campus" : "Synthetic market";
+                    for(var day=scope.from();!day.isAfter(scope.to());day=day.plusDays(1))
+                        days.add(new ParkingReport.Day(day,id,name,2,1,1,new java.math.BigDecimal("100.00"),new java.math.BigDecimal("50.00"),new java.math.BigDecimal("40.00"),java.math.BigDecimal.ZERO));
+                    collections.add(new ParkingReport.Collection(id,name,"PARKING","CASH",2,new java.math.BigDecimal("80.00")));
+                    current.add(new ParkingReport.Current(id,name,70,45,20,5,2,new java.math.BigDecimal("100.00"),new java.math.BigDecimal("50.00"),1));
+                }
+                return new ParkingReport(scope,java.time.Instant.now(),days,collections,current);
+            }).load(user,filter);
         }
         public AuthenticatedUser login(String name, char[] password) throws Exception {
             try {

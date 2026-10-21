@@ -133,6 +133,10 @@ public final class JdbcVpmsBackend implements VpmsBackend {
         slotManagement().setEnabled(user,location,slot,enabled);
     }
 
+    @Override public com.vpms.model.ParkingReport report(AuthenticatedUser user,com.vpms.model.ReportFilter filter) throws Exception {
+        return new ReportService(new com.vpms.dao.JdbcReportRepository(new ConnectionFactory(DatabaseConfig.load()))).load(user,filter);
+    }
+
     @Override
     public void setPassword(String owner, char[] ownerPassword, String username,
                             char[] newPassword, char[] confirmation) throws Exception {

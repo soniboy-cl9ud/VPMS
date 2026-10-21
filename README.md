@@ -21,6 +21,14 @@ per location and enable/disable them for maintenance. Occupied disabled slots
 retain their visits and can check out normally. **Before starting this version,
 install schema 1.2.0 using [the slot upgrade instructions](docs/SLOTS.md).**
 
+Version 0.9.0 completes the agreed feature set with **Admin reports**, date/location
+filters, daily activity, collection breakdowns, current debt/occupancy and CSV export.
+The additive presentation setup expands each demo site toward **40 bike / 20 light
+car / 10 heavy vehicle slots**, with available, occupied, overdue and maintenance
+examples. **Follow [reports and demo setup](docs/REPORTS.md) to load the larger
+layout.** Reports use existing schema 1.2.0; no further migration is required.
+Final visual polish and presentation acceptance remain.
+
 See [confirmed requirements and delivery scope](docs/REQUIREMENTS.md) for the
 20 October 2026 deadline and remaining acceptance work.
 
@@ -84,7 +92,7 @@ shipped. See [login setup and verification](docs/LOGIN.md).
 
 Check-in and checkout use the existing stored procedures and authenticated actor.
 The database calculates the final bill with the captured rate and started-hour policy.
-Future work: consolidated operational reports and final UI/demo preparation.
+Remaining work: final visual polish and presentation acceptance; agreed workflows are implemented.
 See [database design](database/README.md).
 
 ## Build notes

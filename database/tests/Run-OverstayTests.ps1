@@ -48,6 +48,14 @@ SOURCE $sqlRoot/database/tests/payment_test_setup.sql;
 SOURCE $sqlRoot/database/tests/fine_test_setup.sql;
 SOURCE $sqlRoot/database/migrations/002_slot_management.sql;
 SOURCE $sqlRoot/database/migrations/002_slot_management.sql;
+SOURCE $sqlRoot/database/demo_capacity.sql;
+SET @demo_sessions=(SELECT COUNT(*) FROM vpms.parking_session);
+SET @demo_slots=(SELECT COUNT(*) FROM vpms.parking_slot);
+SET @demo_payments=(SELECT COUNT(*) FROM vpms.payment);
+SET @demo_audit=(SELECT COUNT(*) FROM vpms.audit_log);
+SOURCE $sqlRoot/database/demo_capacity.sql;
+SOURCE $sqlRoot/database/tests/demo_capacity_test.sql;
+SOURCE $sqlRoot/database/tests/report_test_setup.sql;
 CREATE USER 'vpms_test'@'localhost' IDENTIFIED BY '$secret';
 GRANT 'vpms_runtime' TO 'vpms_test'@'localhost';
 SET DEFAULT ROLE 'vpms_runtime' TO 'vpms_test'@'localhost';
@@ -68,7 +76,7 @@ db.password=$secret
 "@
     [IO.File]::WriteAllText($testConfig, $testProperties, [Text.UTF8Encoding]::new($false))
     $mavenArgs = @('-B', '-ntp', '-f', (Join-Path $projectRoot 'pom.xml'), "-Dvpms.config=$testConfig",
-        '-Dtest=*Test', '-Dvpms.db.tests=true', '-Dvpms.ui.tests=true', '-Dvpms.overstay.tests=true', '-Dvpms.payment.tests=true', '-Dvpms.fine.tests=true', '-Dvpms.slot.tests=true', 'verify')
+        '-Dtest=*Test', '-Dvpms.db.tests=true', '-Dvpms.ui.tests=true', '-Dvpms.overstay.tests=true', '-Dvpms.payment.tests=true', '-Dvpms.fine.tests=true', '-Dvpms.slot.tests=true', '-Dvpms.report.tests=true', 'verify')
     if ($MavenCache) { $mavenArgs = @("-Dmaven.repo.local=$MavenCache") + $mavenArgs }
     & mvn @mavenArgs
     if ($LASTEXITCODE -ne 0) { throw 'Java/JDBC/desktop checks failed.' }
