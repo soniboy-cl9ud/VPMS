@@ -118,3 +118,40 @@ Overstay preview and bill screenshots were visually inspected.
 The migration still needs to be run by the user with the schema-owner password on
 the existing database. The upgraded application's real login, new-entry policy and
 legacy exemption require interactive acceptance afterward; see [OVERSTAY.md](OVERSTAY.md).
+
+## Payments and admin vehicle history — 21 October 2026
+
+Build `0.6.0-SNAPSHOT` passed **117 tests, 0 failures, 0 errors, 0 skipped**, including
+desktop, database, overstay and payment/history opt-ins. A separate fresh MySQL
+8.4.11 process with networking disabled and a unique named pipe hosted every
+successful automated financial write. The user's existing database was not charged,
+waived, reseeded or migrated by these tests. The live connection/schema 1.1.0 check
+had already passed; this release needs no additional schema changes.
+
+New service checks cover partial/full payment, paid-target retry, overpayment,
+unchanged request payload, lost COMMIT response, unavailable recovery reads, confirmed
+receipt IDs despite detail/cleanup failure, definite rejection, local recovery-save
+failure, money/reference validation and current location permissions. File journal
+checks verify persistence across instances, refusal to overwrite an unresolved
+request, request-specific cleanup and malformed-file rejection.
+
+Real JDBC checks cover Cash, UPI and Card records, separate fine/parking ledgers,
+partial/full settlement, persistent receipts, two simultaneous identical-key calls
+producing one receipt/audit row, competing different-key payments not overpaying a
+bill, denied cross-site collection and protected retry-key lookup. History checks
+verify multi-location visits, staff, bills, fines, receipts and waivers, an active
+visit, no matches, employee/forged-admin rejection and inactive-admin rejection.
+
+The synthetic desktop workflow covers invalid money/reference input, a double-click
+during a held write, uncertain response and same-key recovery, partial Cash followed
+by Card settlement, direct collection of an unpaid overstay fine after parking is
+paid, UPI fine settlement, refreshed paid bill, saved receipts after logout, normalized
+Admin search across two locations, stale search response after Clear, and absence of
+the history tab on Employee dashboards. Payment and history screenshots were
+visually inspected; generated evidence stays under ignored target/.
+
+Interactive acceptance on the real application remains: record an actual received
+payment for a known unpaid test bill and reopen its receipt; search a known plate
+as Admin; verify the history tab is absent for an Employee. See [PAYMENTS.md](PAYMENTS.md)
+and [VEHICLE_HISTORY.md](VEHICLE_HISTORY.md). Manual fine issuance, employee waiver
+requests/admin decisions and consolidated operational reports are future screens.

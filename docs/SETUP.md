@@ -4,6 +4,8 @@ The current application now opens a sign-in screen. Once the database connection
 is configured, follow [application password setup and dashboard verification](LOGIN.md).
 The current application requires schema 1.1.0. Existing installations should follow
 the [overstay upgrade instructions](OVERSTAY.md); do not recreate the database.
+Version 0.6.0 payments and Admin vehicle search use this same schema. Restart the
+application and follow [payments](PAYMENTS.md) / [vehicle history](VEHICLE_HISTORY.md).
 
 ## 1. Use the existing repository
 
@@ -100,7 +102,7 @@ No SSL or public-key authentication options are weakened by the template. For
 authentication/TLS errors, check the runtime account and MySQL connector settings.
 
 Run `mvn javafx:run` and press **Check database connection**. Expected: connected
-with schema 1.0.0 available. This reads `schema_version` only and verifies neither
+with schema 1.1.0 available. This reads `schema_version` only and verifies neither
 all tables nor procedure permissions. It does not authenticate a human VPMS user.
 The window deliberately shows a generic failure message to avoid leaking connection
 details. Check service availability, port/schema, runtime SELECT permission, local

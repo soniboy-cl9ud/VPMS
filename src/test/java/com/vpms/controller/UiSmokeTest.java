@@ -173,6 +173,95 @@ class UiSmokeTest {
                 return null;
             });
             capture("overstay-bill");
+            fx(() -> { click("bill-collect-payment"); return null; });
+            until(() -> node("payment-target") instanceof ComboBox<?> box && box.getValue()!=null);
+            fx(() -> {
+                ((TextField)node("payment-amount")).setText("1.001"); click("payment-submit"); return null;
+            });
+            until(() -> label("payment-status").contains("two decimal"));
+            fx(() -> {
+                ((TextField)node("payment-amount")).setText("100");
+                @SuppressWarnings("unchecked") var methods=(ComboBox<PaymentMethod>)node("payment-method"); methods.setValue(PaymentMethod.UPI);
+                click("payment-submit");return null;
+            });
+            until(() -> label("payment-status").contains("payment reference"));
+            capture("payment-form");
+            fx(() -> {
+                @SuppressWarnings("unchecked") var methods=(ComboBox<PaymentMethod>)node("payment-method"); methods.setValue(PaymentMethod.CASH);
+                backend.holdPayment=true;backend.losePaymentResponseOnce=true;
+                click("payment-submit");click("payment-submit");return null;
+            });
+            assertTrue(backend.paymentStarted.await(10,TimeUnit.SECONDS));
+            fx(() -> {
+                assertTrue(((Button)node("payment-submit")).isDisabled());
+                assertTrue(((Button)node("dashboard-logout")).isDisabled());return null;
+            });
+            backend.paymentRelease.countDown();
+            until(() -> label("payment-status").contains("Unconfirmed payment saved"));
+            var originalKey=backend.pending.draft().requestKey();
+            fx(() -> {
+                assertTrue(((TextField)node("payment-amount")).isDisabled());
+                assertEquals(1,backend.paymentCalls);click("payment-submit");return null;
+            });
+            until(() -> label("payment-status").contains("Existing payment recovered"));
+            fx(() -> {
+                assertEquals(originalKey,backend.savedPayments.values().iterator().next().requestKey());
+                assertEquals(1,backend.savedPayments.size());assertEquals(2,backend.paymentCalls);
+                @SuppressWarnings("unchecked") var choices=(ComboBox<PaymentTarget>)node("payment-target");
+                choices.getSelectionModel().selectFirst();
+                @SuppressWarnings("unchecked") var methods=(ComboBox<PaymentMethod>)node("payment-method"); methods.setValue(PaymentMethod.CARD);
+                ((TextField)node("payment-reference")).setText("TEST-CARD-RECEIPT");click("payment-submit");return null;
+            });
+            until(() -> label("payment-status").contains("Receipt #702"));
+            fx(() -> {
+                ((TabPane)node("dashboard-tabs")).getSelectionModel().select(1);return null;
+            });
+            until(() -> node("bill-details") instanceof TextArea text && text.getText().contains("Combined outstanding: INR 100.00"));
+            fx(() -> { click("bill-collect-payment");return null; });
+            until(() -> node("payment-target") instanceof ComboBox<?> choices && choices.getValue() instanceof PaymentTarget target && target.kind()==PaymentKind.FINE);
+            fx(() -> {
+                assertEquals("100.00",((TextField)node("payment-amount")).getText());
+                @SuppressWarnings("unchecked") var methods=(ComboBox<PaymentMethod>)node("payment-method"); methods.setValue(PaymentMethod.UPI);
+                ((TextField)node("payment-reference")).setText("TEST-UPI-RECEIPT");click("payment-submit");return null;
+            });
+            until(() -> label("payment-status").contains("Receipt #703"));
+            until(() -> node("payment-target") instanceof ComboBox<?> choices && choices.getItems().isEmpty());
+            capture("payment-receipt");
+            fx(() -> {
+                assertTrue(((Button)node("payment-submit")).isDisabled());
+                assertEquals(3,backend.savedPayments.size());
+                ((TabPane)node("dashboard-tabs")).getSelectionModel().select(1);return null;
+            });
+            until(() -> node("bill-details") instanceof TextArea text && text.getText().contains("Status (parking + overstay): PAID"));
+            fx(() -> {
+                ((TabPane)node("dashboard-tabs")).getSelectionModel().select(3);
+                ((TextField)node("history-plate")).setText("ABC");click("history-search");return null;
+            });
+            until(() -> label("history-status").startsWith("Use 4"));
+            fx(() -> {
+                ((TextField)node("history-plate")).setText("mh-12-ab-1234");click("history-search");return null;
+            });
+            until(() -> label("history-status").contains("2 visits across 2 locations"));
+            capture("vehicle-history");
+            fx(() -> {
+                assertEquals("MH12AB1234",((TextField)node("history-plate")).getText());
+                assertTrue(((TextArea)node("history-details")).getText().contains("Synthetic Market"));
+                backend.holdHistory=true;click("history-search");return null;
+            });
+            assertTrue(backend.historyStarted.await(10,TimeUnit.SECONDS));
+            fx(() -> { click("history-clear");return null; });
+            backend.historyRelease.countDown();
+            assertTrue(backend.historyFinished.await(10,TimeUnit.SECONDS));Thread.sleep(100);
+            fx(() -> {
+                assertEquals("",((TextArea)node("history-details")).getText());
+                assertTrue(((TableView<?>)node("history-visits")).getItems().isEmpty());
+                click("dashboard-logout");signIn("admin","Synthetic-ui-password!");return null;
+            });
+            until(() -> label("dashboard-counts").contains("Occupied: 1"));
+            fx(() -> { ((ComboBox<?>)node("dashboard-locations")).getSelectionModel().select(1);return null; });
+            until(() -> label("dashboard-counts").contains("Disabled: 1"));
+            fx(() -> { ((TabPane)node("dashboard-tabs")).getSelectionModel().select(2);return null; });
+            until(() -> node("payment-receipts") instanceof TableView<?> table && table.getItems().size()==3);
             fx(() -> { click("dashboard-logout"); return null; });
             fx(() -> {
                 assertEquals("", ((TextField) node("login-username")).getText());
@@ -182,6 +271,8 @@ class UiSmokeTest {
             until(() -> label("dashboard-counts").contains("Occupied: 1"));
             fx(() -> {
                 assertEquals(1, ((ComboBox<?>) node("dashboard-locations")).getItems().size());
+                assertFalse(((TabPane)node("dashboard-tabs")).getTabs().stream().anyMatch(tab -> tab.getText().equals("Vehicle history")));
+                assertNull(node("vehicle-history-pane"));
                 backend.block = true;
                 click("dashboard-refresh");
                 return null;
@@ -201,6 +292,7 @@ class UiSmokeTest {
         } finally {
             backend.release.countDown();
             backend.checkoutRelease.countDown();
+            backend.paymentRelease.countDown();backend.historyRelease.countDown();
             fx(() -> { if (controller != null) controller.close(); if (stage != null) stage.close(); return null; });
             Platform.exit();
         }
@@ -265,6 +357,12 @@ class UiSmokeTest {
         final CountDownLatch checkoutStarted = new CountDownLatch(1);
         final CountDownLatch checkoutRelease = new CountDownLatch(1);
         final java.util.Map<Long, ParkingBill> savedBills = new ConcurrentHashMap<>();
+        final java.util.Map<String,PaymentReceipt> savedPayments=new ConcurrentHashMap<>();
+        volatile PendingPayment pending;
+        volatile boolean holdPayment,losePaymentResponseOnce,holdHistory;
+        volatile int paymentCalls;
+        final CountDownLatch paymentStarted=new CountDownLatch(1),paymentRelease=new CountDownLatch(1);
+        final CountDownLatch historyStarted=new CountDownLatch(1),historyRelease=new CountDownLatch(1),historyFinished=new CountDownLatch(1);
         final java.util.Set<Long> assigned = java.util.concurrent.ConcurrentHashMap.newKeySet();
         final CountDownLatch writeStarted = new CountDownLatch(1);
         final CountDownLatch writeRelease = new CountDownLatch(1);
@@ -332,6 +430,50 @@ class UiSmokeTest {
         }
         public List<ParkingBill> bills(AuthenticatedUser user, long location) {
             return savedBills.containsKey(location) ? List.of(savedBills.get(location)) : List.of();
+        }
+        public PaymentWorkspace payments(AuthenticatedUser user,long location) {
+            var bill=savedBills.get(location);
+            var targets=new java.util.ArrayList<PaymentTarget>();
+            if (bill!=null) {
+                targets.add(new PaymentTarget(PaymentKind.PARKING,bill.billId(),location,
+                        bill.sessionId(),bill.registrationNumber(),"Parking charge",bill.amount(),bill.paidAmount(),java.math.BigDecimal.ZERO,bill.outstandingAmount()));
+                if(bill.overstayFine()!=null) { var fine=bill.overstayFine();targets.add(new PaymentTarget(PaymentKind.FINE,fine.fineId(),location,
+                        bill.sessionId(),bill.registrationNumber(),"Overstay fine",fine.amount(),fine.paid(),fine.waived(),fine.outstanding())); }
+            }
+            return new PaymentWorkspace(targets,savedPayments.values().stream().filter(value -> value.locationId()==location)
+                    .sorted(java.util.Comparator.comparingLong(PaymentReceipt::id).reversed()).toList(),java.util.Optional.ofNullable(pending));
+        }
+        public PaymentResult recordPayment(AuthenticatedUser user,long location,PaymentDraft draft) throws Exception {
+            paymentCalls++;
+            var existing=savedPayments.get(draft.requestKey());
+            if (existing!=null) { pending=null; return new PaymentResult(existing.id(),java.util.Optional.of(existing),true,false); }
+            pending=new PendingPayment(user.id(),location,draft);
+            if(holdPayment) { paymentStarted.countDown();paymentRelease.await(10,TimeUnit.SECONDS); }
+            var bill=savedBills.get(location);
+            var due=draft.kind()==PaymentKind.PARKING ? bill.outstandingAmount() : bill.overstayFine().outstanding();
+            if (draft.amount().compareTo(due)>0) { pending=null;throw new PaymentException("Amount exceeds balance."); }
+            var receipt=new PaymentReceipt(701+savedPayments.size(),draft.kind(),draft.targetId(),location,"Synthetic Market",bill.registrationNumber(),
+                    draft.amount(),draft.method(),draft.reference(),draft.requestKey(),user.id(),user.displayName(),java.time.Instant.now());
+            savedPayments.put(draft.requestKey(),receipt);
+            var fine=bill.overstayFine();
+            if(draft.kind()==PaymentKind.FINE) fine=new OverstayFine(fine.fineId(),fine.intervals(),fine.amount(),fine.paid().add(draft.amount()),fine.waived(),fine.outstanding().subtract(draft.amount()));
+            savedBills.put(location,new ParkingBill(bill.billId(),bill.sessionId(),bill.locationId(),bill.slotId(),bill.locationName(),bill.slotCode(),
+                    bill.registrationNumber(),bill.enteredAt(),bill.exitedAt(),bill.billedHours(),bill.hourlyRate(),bill.amount(),
+                    draft.kind()==PaymentKind.PARKING ? bill.paidAmount().add(draft.amount()) : bill.paidAmount(),
+                    draft.kind()==PaymentKind.PARKING ? bill.outstandingAmount().subtract(draft.amount()) : bill.outstandingAmount(),fine));
+            if(losePaymentResponseOnce) { losePaymentResponseOnce=false;throw new java.sql.SQLException("Synthetic lost response","08S01"); }
+            pending=null;
+            return new PaymentResult(receipt.id(),java.util.Optional.of(receipt),false,false);
+        }
+        public VehicleHistory vehicleHistory(AuthenticatedUser user,String plate) throws Exception {
+            if (user.role()!=UserRole.ADMIN) throw new SecurityException();
+            if(holdHistory) { historyStarted.countDown();historyRelease.await(10,TimeUnit.SECONDS);historyFinished.countDown(); }
+            var entry=java.time.Instant.parse("2026-10-19T06:00:00Z");
+            return new VehicleHistory(plate,entry.plusSeconds(3600),List.of(new VehicleHistory.Visit(99,2,"Synthetic Market","MARKET", "Synthetic address", "B-01",
+                    VehicleCategory.TWO_WHEELER,entry,entry.plusSeconds(1800),new java.math.BigDecimal("20.00"),"Synthetic staff","Synthetic staff",null,
+                    502L,1,new java.math.BigDecimal("20.00"),java.math.BigDecimal.ZERO,new java.math.BigDecimal("20.00")),
+                    new VehicleHistory.Visit(100,1,"Synthetic Campus","CAMPUS","Campus address","C-01",VehicleCategory.TWO_WHEELER,
+                    entry,null,new java.math.BigDecimal("20.00"),"Synthetic staff",null,null,null,0,null,null,null)),List.of(),List.of(),List.of());
         }
         public void setPassword(String owner, char[] secret, String account, char[] first, char[] second) {
             assertEquals("admin", account);

@@ -7,6 +7,10 @@ The current overstay milestone adds a 12-hour limit and INR 50 per started extra
 hour, separate from normal parking charges. **Existing users must install the
 [overstay database migration](docs/OVERSTAY.md) before running this version.**
 
+Version 0.6.0 adds **Payments** (Cash/UPI/Card records, partial/full settlement,
+saved receipts and recovery of interrupted requests) and an **Admin-only Vehicle
+history** search across all locations. Existing schema 1.1.0 needs no further upgrade.
+
 See [confirmed requirements and delivery scope](docs/REQUIREMENTS.md) for the
 20 October 2026 deadline and remaining acceptance work.
 
@@ -30,6 +34,9 @@ For departure, select an OCCUPIED slot, review the vehicle and estimate, then
 is freed. See [checkout and billing](docs/CHECKOUT.md).
 Overdue visits show a fine estimate; checkout saves the automatic fine and bill
 atomically. See [overstay policy and upgrade](docs/OVERSTAY.md).
+Select a bill and **Collect payment**, or open **Payments**. Admins can open
+**Vehicle history** and search a full plate. See [payments](docs/PAYMENTS.md) and
+[admin vehicle history](docs/VEHICLE_HISTORY.md).
 
 See [Windows setup and milestone commit](docs/SETUP.md) for JDK/Maven configuration,
 private database settings, schema installation and verification steps.
@@ -67,7 +74,7 @@ shipped. See [login setup and verification](docs/LOGIN.md).
 
 Check-in and checkout use the existing stored procedures and authenticated actor.
 The database calculates the final bill with the captured rate and started-hour policy.
-Future work: payments, fine/waiver screens and reports.
+Future work: manual fine/waiver screens and consolidated operational reports.
 See [database design](database/README.md).
 
 ## Build notes

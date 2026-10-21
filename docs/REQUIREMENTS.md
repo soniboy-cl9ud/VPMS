@@ -39,6 +39,9 @@ for the detailed data model, business rules and installation sequence.
 - Simulate multiple named locations in one local database, with shared vehicle
   history across those locations. This does not require independent installations
   or real network synchronization.
+- Provide an Admin-only full-license-plate lookup of all recorded visits across
+  locations, including current parking, location/slot, entry/exit, staff and financial
+  details (confirmed 21 October 2026). Employees cannot use the vehicle history search.
 - Provide reports covering visits/occupancy, charges, receipts, fines, waivers and
   amounts due, consistent with the database reporting contract.
 
@@ -51,8 +54,9 @@ Admin/Employee authentication and a location-scoped slot dashboard with refresh
 and logout. The subsequent [assignment milestone](CHECKIN.md) adds selected-slot
 check-in. The [checkout milestone](CHECKOUT.md) adds confirmed departure and persistent
 parking bills. The [overstay milestone](OVERSTAY.md) adds overdue visibility and
-automatic recurring-interval fine calculation. Payments, manual fine/waiver and
-reporting screens remain pending.
+automatic recurring-interval fine calculation. Version 0.6.0 adds [payment collection
+and receipts](PAYMENTS.md) and [admin-only global vehicle history](VEHICLE_HISTORY.md).
+Manual fine/waiver and consolidated reporting screens remain pending.
 
 On 19 October 2026 local inspection confirmed Temurin 21.0.12.1, Maven 3.10.0,
 MySQL Server 8.4.11 with the MySQL84 service running, VS Code 1.142.0 and Git

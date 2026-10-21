@@ -14,6 +14,12 @@ import com.vpms.db.DatabaseHealthCheck;
 import com.vpms.model.AuthenticatedUser;
 import com.vpms.model.ParkingLocation;
 import com.vpms.model.ParkingSlot;
+import com.vpms.model.PaymentWorkspace;
+import com.vpms.model.PaymentDraft;
+import com.vpms.model.PaymentResult;
+import com.vpms.model.VehicleHistory;
+import com.vpms.dao.JdbcPaymentRepository;
+import com.vpms.dao.JdbcVehicleHistoryRepository;
 import java.util.List;
 
 public final class JdbcVpmsBackend implements VpmsBackend {
@@ -76,6 +82,21 @@ public final class JdbcVpmsBackend implements VpmsBackend {
     @Override
     public List<ParkingBill> bills(AuthenticatedUser user, long locationId) throws Exception {
         return checkoutService().bills(user, locationId);
+    }
+
+    private PaymentService paymentService() throws Exception {
+        var connections=new ConnectionFactory(DatabaseConfig.load());
+        return new PaymentService(new DashboardService(new JdbcParkingReadRepository(connections)),
+                new JdbcPaymentRepository(connections), FilePaymentJournal.local());
+    }
+    @Override public PaymentWorkspace payments(AuthenticatedUser user, long locationId) throws Exception {
+        return paymentService().workspace(user, locationId);
+    }
+    @Override public PaymentResult recordPayment(AuthenticatedUser user, long locationId, PaymentDraft draft) throws Exception {
+        return paymentService().record(user, locationId, draft);
+    }
+    @Override public VehicleHistory vehicleHistory(AuthenticatedUser user, String plate) throws Exception {
+        return new VehicleHistoryService(new JdbcVehicleHistoryRepository(new ConnectionFactory(DatabaseConfig.load()))).search(user, plate);
     }
 
     @Override

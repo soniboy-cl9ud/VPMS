@@ -77,7 +77,13 @@ The schema owner can bypass procedural rules. Do not use that account for Java. 
 
 **Billing:** one hour minimum; round elapsed time up to started hours using microseconds. Zero minutes → 1 hour; exactly 60 minutes → 1; 60 minutes plus one microsecond → 2. Final fee = billed hours × rate captured at entry. A later rate change never reprices an existing visit. No grace period, daily cap, tax or dynamic pricing. Amounts use DECIMAL, never floating point. Paid/waived/due status is derived from original amounts and ledger records, not separately stored mutable status flags. Exit frees the slot even if a bill or fine remains unpaid. Warn on all outstanding fines at entry; do not automatically block entry or exit.
 
-**Roles:** ADMIN may operate all locations and approve/reject waivers. EMPLOYEE may check in/out, issue fines, collect payments and request waivers only at assigned locations. Requests must be submitted by an employee, and an approver must be a different active admin. Admins see global history; employees see assigned-location history and an all-location outstanding-fine warning through the trusted Java service. Fine payments are collected under the fine's originating location; cross-site collection is outside v1.
+**Roles:** ADMIN may operate all locations, approve/reject waivers and search global vehicle history. EMPLOYEE may check in/out, issue fines, collect payments and request waivers only at assigned locations. Requests must be submitted by an employee, and an approver must be a different active admin. Employee financial screens show assigned-location records and the existing all-location outstanding-fine warning, while the full vehicle history search is Admin-only. Fine payments are collected under the fine's originating location; cross-site collection is outside v1.
+
+The 0.6.0 application adds payment collection and saved receipts using the existing
+procedure, with no additional migration. Its license-plate vehicle history search
+is **ADMIN-only**, including the history query boundary; employee financial screens
+continue to show authorized location bills/receipts and the existing fine warning.
+See [payment recovery](../docs/PAYMENTS.md) and [admin history](../docs/VEHICLE_HISTORY.md).
 
 MySQL does not provide application-user row filtering here. The shared desktop database login can read the tables, including hashes for login verification. Java must authenticate the human user, retain their actor ID in trusted session state, check read permissions, and use location-scoped prepared queries for staff screens. Never accept the actor ID or role from a form. The procedure actor parameter is **not** independent authentication: someone with direct runtime database credentials could impersonate another actor. Keep the DB local and credentials private; a later multi-client deployment should move JDBC and authentication into a trusted server API.
 

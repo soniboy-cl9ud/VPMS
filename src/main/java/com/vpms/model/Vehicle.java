@@ -7,6 +7,10 @@ public abstract class Vehicle {
     private final String registrationNumber;
 
     protected Vehicle(String registrationNumber) {
+        this.registrationNumber = normalizeRegistration(registrationNumber);
+    }
+
+    public static String normalizeRegistration(String registrationNumber) {
         if (registrationNumber == null) {
             throw new IllegalArgumentException("Registration number is required.");
         }
@@ -16,7 +20,7 @@ public abstract class Vehicle {
             throw new IllegalArgumentException(
                     "Use 4–20 letters or digits; spaces and hyphens are allowed.");
         }
-        this.registrationNumber = normalized;
+        return normalized;
     }
 
     public final String getRegistrationNumber() {

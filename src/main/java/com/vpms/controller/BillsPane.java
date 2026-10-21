@@ -19,6 +19,8 @@ public final class BillsPane extends VBox {
     private final Label status = new Label("Select a parking location.");
     private final Label summary = new Label();
     private final Button refresh = new Button("Refresh bills");
+    private final Button collect = new Button("Collect payment");
+    private java.util.function.Consumer<ParkingBill> collectPayment = bill -> { };
     private ParkingLocation location;
     private long request;
     private long preferredBill = -1;
@@ -39,12 +41,16 @@ public final class BillsPane extends VBox {
         details.setEditable(false); details.setWrapText(true); details.setPrefRowCount(12);
         details.setPrefWidth(430); details.setMinWidth(300);
         table.getSelectionModel().selectedItemProperty().addListener((observable, old, bill) -> {
+            collect.setDisable(bill==null || bill.totalOutstanding().signum()==0);
             details.setText(bill == null ? "" : BillText.format(bill));
             summary.setText(bill == null ? "" : "Bill #" + bill.billId() + " • " + bill.registrationNumber()
                     + " • Parking + overstay INR " + BillText.money(bill.totalCharges())
                     + " • Outstanding INR " + BillText.money(bill.totalOutstanding()));
         });
         refresh.setId("bills-refresh");
+        collect.setId("bill-collect-payment"); collect.setDisable(true);
+        collect.setOnAction(event -> { if (table.getSelectionModel().getSelectedItem()!=null)
+            collectPayment.accept(table.getSelectionModel().getSelectedItem()); });
         refresh.setOnAction(event -> refresh());
         status.setId("bills-status"); status.setWrapText(true);
         summary.setId("bill-summary"); summary.setWrapText(true);
@@ -52,8 +58,10 @@ public final class BillsPane extends VBox {
         help.setWrapText(true);
         HBox body = new HBox(16, table, details);
         HBox.setHgrow(table, Priority.ALWAYS); HBox.setHgrow(details, Priority.ALWAYS);
-        getChildren().addAll(help, refresh, status, summary, body);
+        getChildren().addAll(help, new HBox(10,refresh,collect), status, summary, body);
     }
+
+    public void onCollectPayment(java.util.function.Consumer<ParkingBill> action) { collectPayment=action; }
 
     private void column(String name, Function<ParkingBill, String> value) {
         TableColumn<ParkingBill, String> column = new TableColumn<>(name);

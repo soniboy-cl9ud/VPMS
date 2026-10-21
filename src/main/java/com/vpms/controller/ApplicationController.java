@@ -211,9 +211,18 @@ public final class ApplicationController implements AutoCloseable {
         Tab slotsTab = new Tab("Parking slots");
         BillsPane billsPane = new BillsPane(backend, actor, background);
         Tab billsTab = new Tab("Parking bills", billsPane);
-        dashboardTabs.getTabs().addAll(slotsTab, billsTab);
+        PaymentsPane paymentsPane=new PaymentsPane(backend,actor,background,writing,billsPane::refresh);
+        Tab paymentsTab=new Tab("Payments",paymentsPane);
+        dashboardTabs.getTabs().addAll(slotsTab, billsTab, paymentsTab);
+        if (actor.role()==UserRole.ADMIN) dashboardTabs.getTabs().add(new Tab("Vehicle history",new VehicleHistoryPane(backend,actor,background)));
+        billsPane.onCollectPayment(bill -> {
+            paymentsPane.selectBill(bill);
+            if (dashboardTabs.getSelectionModel().getSelectedItem()==paymentsTab) paymentsPane.refresh();
+            else dashboardTabs.getSelectionModel().select(paymentsTab);
+        });
         dashboardTabs.getSelectionModel().selectedItemProperty().addListener((observable, old, selected) -> {
             if (selected == billsTab) billsPane.refresh();
+            if (selected == paymentsTab) paymentsPane.refresh();
         });
         TabPane workflowTabs = new TabPane();
         workflowTabs.setId("slot-workflows");
@@ -357,7 +366,9 @@ public final class ApplicationController implements AutoCloseable {
             checkoutPane.clearStatus();
             checkoutPane.select(value, null);
             billsPane.setLocation(value);
+            paymentsPane.setLocation(value);
             if (dashboardTabs.getSelectionModel().getSelectedItem() == billsTab) billsPane.refresh();
+            if (dashboardTabs.getSelectionModel().getSelectedItem() == paymentsTab) paymentsPane.refresh();
             loadSlots.accept(value);
         });
         refresh.setOnAction(event -> loadLocations.run());
@@ -380,7 +391,8 @@ public final class ApplicationController implements AutoCloseable {
                 new HBox(12, refresh, logout), label("Parking location", null), locations,
                 address, counts, dashboardTabs,
                 label("Select an available slot to assign a vehicle, or an occupied slot to review checkout. "
-                        + "Saved charges remain available under Parking bills.", null));
+                        + "Review saved charges under Parking bills and collect them under Payments."
+                        + (actor.role()==UserRole.ADMIN ? " Search plates across locations under Vehicle history." : ""), null));
         setScreen(content);
         loadLocations.run();
     }

@@ -44,6 +44,7 @@ GRANT SELECT ON vpms.overstay_test_guard TO 'vpms_runtime';
 SOURCE $sqlRoot/database/migrations/001_overstay.sql;
 SOURCE $sqlRoot/database/migrations/001_overstay.sql;
 SOURCE $sqlRoot/database/tests/overstay_test.sql;
+SOURCE $sqlRoot/database/tests/payment_test_setup.sql;
 CREATE USER 'vpms_test'@'localhost' IDENTIFIED BY '$secret';
 GRANT 'vpms_runtime' TO 'vpms_test'@'localhost';
 SET DEFAULT ROLE 'vpms_runtime' TO 'vpms_test'@'localhost';
@@ -64,7 +65,7 @@ db.password=$secret
 "@
     [IO.File]::WriteAllText($testConfig, $testProperties, [Text.UTF8Encoding]::new($false))
     $mavenArgs = @('-B', '-ntp', '-f', (Join-Path $projectRoot 'pom.xml'), "-Dvpms.config=$testConfig",
-        '-Dvpms.db.tests=true', '-Dvpms.ui.tests=true', '-Dvpms.overstay.tests=true', 'verify')
+        '-Dvpms.db.tests=true', '-Dvpms.ui.tests=true', '-Dvpms.overstay.tests=true', '-Dvpms.payment.tests=true', 'verify')
     if ($MavenCache) { $mavenArgs = @("-Dmaven.repo.local=$MavenCache") + $mavenArgs }
     & mvn @mavenArgs
     if ($LASTEXITCODE -ne 0) { throw 'Java/JDBC/desktop checks failed.' }

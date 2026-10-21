@@ -34,6 +34,7 @@ replay_pid*
 
 # Private local configuration and credentials
 /config/database.properties
+/config/pending-payments/
 .env
 .env.*
 !.env.example
