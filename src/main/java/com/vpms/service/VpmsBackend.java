@@ -32,6 +32,9 @@ public interface VpmsBackend {
     FineActionResult issueFine(AuthenticatedUser user,long locationId,long sessionId,BigDecimal amount,String reason) throws Exception;
     FineActionResult requestWaiver(AuthenticatedUser user,long locationId,long fineId,BigDecimal amount,String reason) throws Exception;
     FineActionResult decideWaiver(AuthenticatedUser user,long locationId,long waiverId,boolean approve,BigDecimal amount,String reason) throws Exception;
+    List<com.vpms.model.ManagedSlot> managedSlots(AuthenticatedUser user,long location) throws Exception;
+    long addSlot(AuthenticatedUser user,long location,String code,com.vpms.model.VehicleCategory category) throws Exception;
+    void setSlotEnabled(AuthenticatedUser user,long location,long slot,boolean enabled) throws Exception;
     boolean checkDatabase() throws Exception;
     void setPassword(String owner, char[] ownerPassword, String username,
                      char[] newPassword, char[] confirmation) throws Exception;

@@ -4,8 +4,8 @@ A Java 21, Maven, JavaFX and MySQL college project. The current milestone adds
 Admin/Employee login, local password setup and a location-scoped slot dashboard
 with persistent vehicle-to-slot assignment, checkout and saved parking bills.
 The current overstay milestone adds a 12-hour limit and INR 50 per started extra
-hour, separate from normal parking charges. **Existing users must install the
-[overstay database migration](docs/OVERSTAY.md) before running this version.**
+hour, separate from normal parking charges. The previous upgrade is the
+[overstay database migration](docs/OVERSTAY.md); current upgrade instructions are below.
 
 Version 0.6.0 adds **Payments** (Cash/UPI/Card records, partial/full settlement,
 saved receipts and recovery of interrupted requests) and an **Admin-only Vehicle
@@ -15,6 +15,11 @@ Version 0.7.0 adds **Fines & waivers**: authorized staff can issue manual fines,
 Employees can request reductions, and a different Admin can approve fully/partially
 or reject with reasons. Fine balances, decisions and audit history persist. See
 [fine and waiver workflows](docs/FINES.md). This release also uses schema 1.1.0.
+
+Version 0.8.0 adds **Admin-only Slot management**: create category-specific slots
+per location and enable/disable them for maintenance. Occupied disabled slots
+retain their visits and can check out normally. **Before starting this version,
+install schema 1.2.0 using [the slot upgrade instructions](docs/SLOTS.md).**
 
 See [confirmed requirements and delivery scope](docs/REQUIREMENTS.md) for the
 20 October 2026 deadline and remaining acceptance work.
@@ -79,7 +84,7 @@ shipped. See [login setup and verification](docs/LOGIN.md).
 
 Check-in and checkout use the existing stored procedures and authenticated actor.
 The database calculates the final bill with the captured rate and started-hour policy.
-Future work: Admin slot management, consolidated operational reports and final UI/demo preparation.
+Future work: consolidated operational reports and final UI/demo preparation.
 See [database design](database/README.md).
 
 ## Build notes

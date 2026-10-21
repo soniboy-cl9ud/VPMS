@@ -11,7 +11,7 @@ public final class DatabaseHealthCheck {
              var statement = connection.prepareStatement("SELECT version FROM schema_version");
              var result = statement.executeQuery()) {
             while (result.next()) {
-                if ("1.1.0".equals(result.getString(1))) {
+                if ("1.2.0".equals(result.getString(1))) {
                     return true;
                 }
             }
@@ -22,7 +22,7 @@ public final class DatabaseHealthCheck {
     public static void main(String[] args) {
         try {
             if (!check()) {
-                System.err.println("VPMS schema version 1.1.0 was not found. Follow docs/OVERSTAY.md.");
+                System.err.println("VPMS schema version 1.2.0 was not found. Follow docs/SLOTS.md.");
                 System.exit(1);
             }
             System.out.println("VPMS database connection and schema check passed.");

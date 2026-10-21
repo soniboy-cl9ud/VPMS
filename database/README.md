@@ -1,8 +1,9 @@
 # VPMS database v1.0
 
 The original schema remains the 1.0.0 baseline. Current Java versions require
-the additive [schema 1.1.0 overstay migration](migrations/001_overstay.sql).
-Existing users: follow [upgrade instructions](../docs/OVERSTAY.md), without rerunning
+the additive [overstay migration](migrations/001_overstay.sql), then
+[slot-management migration](migrations/002_slot_management.sql), reaching schema 1.2.0.
+Existing users: follow [upgrade instructions](../docs/SLOTS.md), without rerunning
 the baseline or seed. Defaults are 12 hours and INR 50 per started extra hour.
 New sessions snapshot the location policy; pre-migration sessions are exempt.
 Automatic fines, their audit records and checkout commit or roll back together.
@@ -131,3 +132,10 @@ Additional integration checks on a disposable copy: two simultaneous check-ins f
 Keep location IDs on sessions and location/category rate versions. Later add a server API, provider-confirmed payment events, QR entry sources, reservations, audited adjustments/refunds and a report-close ledger through explicit migrations. Do not add network synchronization, recognition hardware, distributed identifiers or gateway state to the college version before they are needed.
 
 Reference: MySQL's [generated-column rules](https://dev.mysql.com/doc/refman/8.4/en/create-table-generated-columns.html) and [CREATE TABLE constraints](https://dev.mysql.com/doc/refman/8.4/en/create-table.html) support the active-session uniqueness pattern used here.
+
+## Slot management upgrade (0.8.0)
+
+After migration 001, install [migration 002](migrations/002_slot_management.sql) as
+the schema owner. Follow [SLOTS.md](../docs/SLOTS.md) for backup and exact steps.
+The app requires schema 1.2.0. Admin-only routines add slots and save maintenance
+settings with audit events. Existing rows are retained; never rerun seed data.

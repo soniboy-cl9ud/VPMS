@@ -2,11 +2,12 @@
 
 The current application now opens a sign-in screen. Once the database connection
 is configured, follow [application password setup and dashboard verification](LOGIN.md).
-The current application requires schema 1.1.0. Existing installations should follow
-the [overstay upgrade instructions](OVERSTAY.md); do not recreate the database.
-Version 0.6.0 payments and Admin vehicle search use this same schema. Restart the
+The current application requires schema 1.2.0. Existing schema 1.1.0 installations
+should follow [the slot management upgrade](SLOTS.md); do not recreate the database.
+If still on schema 1.0.0, install [the overstay upgrade](OVERSTAY.md) first.
+Payments and Admin vehicle search remain available. Restart the
 application and follow [payments](PAYMENTS.md) / [vehicle history](VEHICLE_HISTORY.md).
-Version 0.7.0 also uses schema 1.1.0. Open **Fines & waivers** after restarting and
+Open **Fines & waivers** after restarting and
 follow the [multi-account fine/waiver guide](FINES.md).
 
 ## 1. Use the existing repository
@@ -74,7 +75,10 @@ For a **fresh, empty development database only**, execute in MySQL Workbench:
 5. If using that role, `database/runtime_health_check_grant.sql` grants it SELECT
    on installation metadata for the foundation health check.
 
-These are not repeatable migrations. If the schema is already installed, inspect
+6. Install migration `001_overstay.sql`, then `002_slot_management.sql` from
+   `database/migrations/`. See [slot upgrade details](SLOTS.md).
+
+These baseline scripts are not repeatable migrations. If the schema is already installed, inspect
 `schema_version` instead of rerunning schema/seed scripts. Never drop an existing
 database as a troubleshooting shortcut. Provision a separate runtime login and
 grant its role according to `access_control.sql`; use the schema-owner account only
@@ -104,7 +108,7 @@ No SSL or public-key authentication options are weakened by the template. For
 authentication/TLS errors, check the runtime account and MySQL connector settings.
 
 Run `mvn javafx:run` and press **Check database connection**. Expected: connected
-with schema 1.1.0 available. This reads `schema_version` only and verifies neither
+with schema 1.2.0 available. This reads `schema_version` only and verifies neither
 all tables nor procedure permissions. It does not authenticate a human VPMS user.
 The window deliberately shows a generic failure message to avoid leaking connection
 details. Check service availability, port/schema, runtime SELECT permission, local

@@ -292,6 +292,15 @@ public final class ApplicationController implements AutoCloseable {
                 status.setText("Current database availability. Refresh to reload.");
             }, failure -> { if (request == slotRequest) readFailure.accept(failure); });
         };
+        SlotManagementPane slotAdmin=actor.role()==UserRole.ADMIN
+                ? new SlotManagementPane(backend,actor,background,writing,() -> loadSlots.accept(locations.getValue())) : null;
+        Tab slotAdminTab=slotAdmin==null ? null : new Tab("Slot management",slotAdmin);
+        if(slotAdminTab!=null) {
+            dashboardTabs.getTabs().add(slotAdminTab);
+            dashboardTabs.getSelectionModel().selectedItemProperty().addListener((observable,old,selected) -> {
+                if(selected==slotAdminTab) slotAdmin.refresh();
+            });
+        }
         CheckoutPane checkoutPane = new CheckoutPane(backend, actor, background, writing, (location, result) -> {
             loadSlots.accept(location);
             billsPane.showReceipt(location, result);
@@ -371,6 +380,10 @@ public final class ApplicationController implements AutoCloseable {
             billsPane.setLocation(value);
             paymentsPane.setLocation(value);
             finesPane.setLocation(value);
+            if(slotAdmin!=null) {
+                slotAdmin.setLocation(value);
+                if(dashboardTabs.getSelectionModel().getSelectedItem()==slotAdminTab) slotAdmin.refresh();
+            }
             if (dashboardTabs.getSelectionModel().getSelectedItem() == billsTab) billsPane.refresh();
             if (dashboardTabs.getSelectionModel().getSelectedItem() == paymentsTab) paymentsPane.refresh();
             if (dashboardTabs.getSelectionModel().getSelectedItem() == finesTab) finesPane.refresh();

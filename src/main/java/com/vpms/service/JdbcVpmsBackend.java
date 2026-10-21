@@ -118,6 +118,21 @@ public final class JdbcVpmsBackend implements VpmsBackend {
         return fineService().decide(user,location,waiver,approve,amount,reason);
     }
 
+    private SlotManagementService slotManagement() throws Exception {
+        var connections=new ConnectionFactory(DatabaseConfig.load());
+        return new SlotManagementService(new DashboardService(new JdbcParkingReadRepository(connections)),
+                new com.vpms.dao.JdbcSlotManagementRepository(connections));
+    }
+    @Override public List<com.vpms.model.ManagedSlot> managedSlots(AuthenticatedUser user,long location) throws Exception {
+        return slotManagement().list(user,location);
+    }
+    @Override public long addSlot(AuthenticatedUser user,long location,String code,com.vpms.model.VehicleCategory category) throws Exception {
+        return slotManagement().add(user,location,code,category);
+    }
+    @Override public void setSlotEnabled(AuthenticatedUser user,long location,long slot,boolean enabled) throws Exception {
+        slotManagement().setEnabled(user,location,slot,enabled);
+    }
+
     @Override
     public void setPassword(String owner, char[] ownerPassword, String username,
                             char[] newPassword, char[] confirmation) throws Exception {

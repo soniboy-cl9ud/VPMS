@@ -188,3 +188,27 @@ The user confirmed the prior payment/history milestone works. Interactive accept
 of the new fine/waiver screens remains after restart; see [FINES.md](FINES.md).
 Admin slot management is confirmed remaining scope, alongside consolidated reports
 and final UI/testing/setup preparation.
+
+## Slot management milestone — 22 October 2026
+
+The prepared slot-management sources passed **146 tests, 0 failures, 0 errors,
+0 skipped** using the isolated MySQL runner with every integration/desktop option
+and `-Dtest=*Test` enabled. The source suite completed at 00:40 IST; the Maven
+release version was then advanced from 0.7.0-SNAPSHOT to 0.8.0-SNAPSHOT.
+
+Migration 002 was applied twice in the disposable database. Five new database
+checks cover canonical per-location codes, duplicate recovery and concurrency,
+category conflicts, current/inactive Admin permissions, denied runtime table writes,
+disabled-entry rejection, occupied maintenance, retained visits and checkout into
+a disabled slot. Four service checks cover normalization/validation, forged roles,
+location scope, safe errors and no automatic replay after a lost response.
+
+The JavaFX smoke flow adds C-05, disables it, enables it, rejects an invalid code,
+and verifies Employees have no Slot management tab. The new screen screenshot was
+visually inspected. Existing payment, waiver, history and checkout checks still pass.
+
+The user's actual MySQL84 database was not migrated or used for these writes.
+Before interactive acceptance, close VPMS and follow [SLOTS.md](SLOTS.md) to install
+migration 002 as the schema owner. Then confirm a new slot appears under Parking
+slots, disable/re-enable it and check out any existing vehicle normally. Reports
+and final UI/demo preparation remain.

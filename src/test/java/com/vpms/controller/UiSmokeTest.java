@@ -263,6 +263,28 @@ class UiSmokeTest {
             fx(() -> { ((TabPane)node("dashboard-tabs")).getSelectionModel().select(2);return null; });
             until(() -> node("payment-receipts") instanceof TableView<?> table && table.getItems().size()==3);
             exerciseFines(backend);
+            fx(() -> {openDashboardTab("Slot management");return null;});
+            until(() -> label("slot-admin-status").startsWith("Slot settings loaded"));
+            fx(() -> {text("slot-admin-code"," c-05 ");click("slot-admin-add");return null;});
+            until(() -> label("slot-admin-status").startsWith("Saved."));
+            fx(() -> {
+                @SuppressWarnings("unchecked") var managed=(TableView<ManagedSlot>)node("managed-slots");
+                assertEquals("C-05",managed.getItems().getFirst().code());
+                managed.getSelectionModel().selectFirst();click("slot-admin-disable");return null;
+            });
+            until(() -> label("slot-admin-status").startsWith("Saved.") && ((TableView<?>)node("managed-slots")).getItems().size()==1);
+            fx(() -> {
+                @SuppressWarnings("unchecked") var managed=(TableView<ManagedSlot>)node("managed-slots");
+                assertFalse(managed.getItems().getFirst().enabled());managed.getSelectionModel().selectFirst();
+                assertTrue(((Button)node("slot-admin-disable")).isDisabled());click("slot-admin-enable");return null;
+            });
+            until(() -> label("slot-admin-status").startsWith("Saved.") && ((TableView<?>)node("managed-slots")).getItems().size()==1);
+            fx(() -> {
+                assertTrue(((ManagedSlot)((TableView<?>)node("managed-slots")).getItems().getFirst()).enabled());
+                text("slot-admin-code","invalid code");click("slot-admin-add");return null;
+            });
+            until(() -> label("slot-admin-status").startsWith("Use 1"));
+            capture("slot-management",1);
             fx(() -> { click("dashboard-logout"); return null; });
             fx(() -> {
                 assertEquals("", ((TextField) node("login-username")).getText());
@@ -274,6 +296,7 @@ class UiSmokeTest {
                 assertEquals(1, ((ComboBox<?>) node("dashboard-locations")).getItems().size());
                 assertFalse(((TabPane)node("dashboard-tabs")).getTabs().stream().anyMatch(tab -> tab.getText().equals("Vehicle history")));
                 assertNull(node("vehicle-history-pane"));
+                assertFalse(((TabPane)node("dashboard-tabs")).getTabs().stream().anyMatch(tab -> tab.getText().equals("Slot management")));
                 backend.block = true;
                 click("dashboard-refresh");
                 return null;
@@ -442,6 +465,19 @@ class UiSmokeTest {
         final CountDownLatch started = new CountDownLatch(1);
         final CountDownLatch release = new CountDownLatch(1);
         final CountDownLatch finished = new CountDownLatch(1);
+        final java.util.Map<Long,ManagedSlot> managedSlots=new ConcurrentHashMap<>();
+        public List<ManagedSlot> managedSlots(AuthenticatedUser user,long site) {
+            if(user.role()!=UserRole.ADMIN) throw new SecurityException();return List.copyOf(managedSlots.values());
+        }
+        public long addSlot(AuthenticatedUser user,long site,String code,VehicleCategory category) {
+            if(user.role()!=UserRole.ADMIN) throw new SecurityException();
+            String normalized=SlotManagementService.normalizeCode(code);
+            managedSlots.put(8200L,new ManagedSlot(8200,normalized,category,true,"AVAILABLE",null));return 8200;
+        }
+        public void setSlotEnabled(AuthenticatedUser user,long site,long slot,boolean enabled) {
+            if(user.role()!=UserRole.ADMIN) throw new SecurityException();var value=managedSlots.get(slot);
+            managedSlots.put(slot,new ManagedSlot(slot,value.code(),value.category(),enabled,enabled ? "AVAILABLE" : "DISABLED",null));
+        }
         public AuthenticatedUser login(String name, char[] password) throws Exception {
             try {
                 if (!java.util.Arrays.equals(password, "Synthetic-ui-password!".toCharArray()))
