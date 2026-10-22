@@ -1,8 +1,9 @@
 # VPMS milestone verification
 
-Latest: final release **1.0.0** passed **155 tests, 0 failures, 0 errors, 0 skipped**
-on 22 October 2026 at **11:44 IST**. See the final-release section below. Earlier
-sections retain their milestone observations; their then-pending work is historical.
+Latest: corrected release **1.0.0** passed **155 tests, 0 failures, 0 errors,
+0 skipped** on **23 October 2026 at 00:21 IST**, including checkout reachability and
+mouse-wheel scrolling regression checks. See the correction section at the end.
+Earlier sections retain their milestone observations and then-pending status.
 
 ## Login milestone — 19 October 2026
 
@@ -290,3 +291,46 @@ user must run it as owner on the existing database using [FINAL_RELEASE.md](FINA
 That owner-run local update and the final restart/presentation review are not assumed
 complete. Credentials/private settings are preserved and excluded from Git. Schema
 remains 1.2.0; no business tables or records were deleted for this release.
+
+## Checkout visibility and scrolling correction — 23 October 2026
+
+The user reported that checkout could not be used and the interface would not
+scroll. Reproduction against the original 1.0.0 layout confirmed that the enabled
+confirmation button was clipped by the nested TabContentRegion after the preview
+loaded. The compact selected-tab size had been cached for the earlier short state;
+content-height changes did not invalidate that preferred size. The enclosing page
+therefore could not scroll far enough to reveal the clipped control.
+
+The previous UI smoke test called Button.fire() directly, which could complete a
+checkout even when the button was inaccessible on screen. The new regression check
+failed on the original layout with `checkout-confirm is clipped by TabContentRegion`.
+It now checks enabled/visible geometry against every ancestor clip and the window,
+not just whether the action handler runs.
+
+The corrected tab helper observes selected-content layout/bounds and content
+replacement, detaching listeners on selection changes. Dynamic preview/detail and
+wrapped-text changes therefore recalculate the preferred height. Dashboard pages
+retain their natural content height with scrollbars as needed; the sign-in page
+retains its centered layout. Wrapped checkout status messages also retain their
+preferred height.
+
+The expanded synthetic desktop flow checks normal/legacy-exempt and overdue
+checkout at 940×680 and 1136×839 window sizes. Compact previews must create actual
+scroll overflow, and a mouse-wheel ScrollEvent must change the page's vertical
+position. The confirmation must be reachable after scrolling. The flow then confirms
+checkout, opens the saved bill, releases the occupied slot, and continues through
+payments, fines/waivers, history, slot management, reports and role/logout checks.
+Normal/overdue compact and standard screenshots were visually inspected.
+
+Final installed-source verification completed at **00:21:01 IST on 23 October
+2026**: **155 tests passed, 0 failures, 0 errors, 0 skipped**, followed by successful
+`vpms-1.0.0.jar` packaging. The full runner enabled all JDBC, financial, report,
+slot-management, overstay and desktop options in a disposable MySQL instance.
+The SQL assertions also passed. Compiled classes were checked to confirm the new
+layout helper and regression checks were present.
+
+The working MySQL84 project database and private configuration were not used for
+mutating tests. No schema/data upgrade is needed for this UI correction. Close the
+old running window and restart with `mvn clean javafx:run`. At the user's explicit
+request, the existing `v1.0.0` tag is replaced to identify the corrected commit;
+main retains the original release as an ancestor.

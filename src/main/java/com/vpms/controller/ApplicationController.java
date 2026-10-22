@@ -471,9 +471,13 @@ public final class ApplicationController implements AutoCloseable {
         content.setFillWidth(true);
         boolean signIn="login-card".equals(content.getId());
         VBox wrapper=new VBox(content);wrapper.setAlignment(signIn ? Pos.CENTER : Pos.TOP_CENTER);
+        wrapper.setMinHeight(Region.USE_PREF_SIZE);
         wrapper.setFillWidth(true);wrapper.setPadding(signIn ? new Insets(30) : Insets.EMPTY);
         ScrollPane scroll = new ScrollPane(wrapper);
-        scroll.setFitToWidth(true);scroll.setFitToHeight(true);scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setId("application-scroll");
+        scroll.setFitToWidth(true);scroll.setFitToHeight(signIn);
+        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         Scene scene = new Scene(scroll, 1120, 800);
         var stylesheet = getClass().getResource("/com/vpms/styles/app.css");
         if (stylesheet != null) scene.getStylesheets().add(stylesheet.toExternalForm());

@@ -103,6 +103,10 @@ class UiSmokeTest {
             capture("dashboard");
             fx(() -> { slots().getSelectionModel().select(0); return null; });
             until(() -> label("checkout-preview").contains("MH12AB1234"));
+            capture("checkout-reachability");
+            fx(() -> {assertReachable("checkout-confirm");return null;});
+            exerciseCheckoutViewport("checkout-compact",940,680,true);
+            exerciseCheckoutViewport("checkout-standard",1136,839,false);
             fx(() -> {
                 assertEquals(0, backend.checkoutCalls);
                 backend.rejectCheckoutOnce = true;
@@ -165,8 +169,10 @@ class UiSmokeTest {
                 assertEquals(ParkingSlot.Availability.OCCUPIED, slots().getItems().getFirst().availability());
                 return null;
             });
+            exerciseCheckoutViewport("overstay-compact",940,680,true);
+            exerciseCheckoutViewport("overstay-standard",1136,839,false);
             capture("overstay-preview");
-            fx(() -> { click("checkout-confirm"); return null; });
+            fx(() -> {assertReachable("checkout-confirm");click("checkout-confirm");return null;});
             until(() -> node("bill-details") instanceof TextArea text
                     && text.getText().contains("Overstay fine #601: INR 100.00"));
             fx(() -> {
@@ -444,7 +450,51 @@ class UiSmokeTest {
         until(() -> label("fine-status").contains("Saved waiver request") && node("waiver-details") instanceof TextArea text && text.getText().contains("PENDING"));
     }
 
-    private Node node(String id) { return stage.getScene().lookup("#" + id); }
+    private void exerciseCheckoutViewport(String name,double width,double height,boolean mustScroll) throws Exception {
+        fx(() -> {stage.setWidth(width);stage.setHeight(height);return null;});
+        capture(name+"-top");
+        fx(() -> {
+            var scroll=(ScrollPane)node("application-scroll");
+            if(mustScroll) {
+                assertTrue(scroll.getContent().getLayoutBounds().getHeight()>scroll.getViewportBounds().getHeight(),
+                        "Long checkout must create a scrollable page, not a clipped tab");
+                javafx.event.Event.fireEvent(node("checkout-preview"),new javafx.scene.input.ScrollEvent(
+                        javafx.scene.input.ScrollEvent.SCROLL,10,10,10,10,
+                        false,false,false,false,false,false,0,-400,0,-400,
+                        javafx.scene.input.ScrollEvent.HorizontalTextScrollUnits.NONE,0,
+                        javafx.scene.input.ScrollEvent.VerticalTextScrollUnits.NONE,0,0,null));
+            }
+            return null;
+        });
+        if(mustScroll) until(() -> ((ScrollPane)node("application-scroll")).getVvalue()>0);
+        capture(name+"-bottom",1);
+        fx(() -> {assertReachable("checkout-confirm");return null;});
+    }
+
+    /** Firing a Button can bypass skin clipping; check the same geometry a user must reach. */
+    private void assertReachable(String id) {
+        stage.getScene().getRoot().applyCss();stage.getScene().getRoot().layout();
+        Node target=node(id);assertNotNull(target,id+" missing");
+        assertTrue(target.isVisible() && !target.isDisabled(),id+" must be enabled and visible");
+        var bounds=target.localToScene(target.getBoundsInLocal());
+        assertTrue(bounds.getWidth()>0 && bounds.getHeight()>0,id+" has no size");
+        for(Node ancestor=target;ancestor!=null;ancestor=ancestor.getParent()) {
+            if(ancestor.getClip()!=null) {
+                var clip=ancestor.localToScene(ancestor.getClip().getBoundsInParent());
+                assertTrue(clip.contains(bounds),id+" is clipped by "+ancestor.getClass().getSimpleName()
+                        +": control="+bounds+", clip="+clip);
+            }
+        }
+        assertTrue(bounds.getMinX()>=0 && bounds.getMinY()>=0
+                && bounds.getMaxX()<=stage.getScene().getWidth() && bounds.getMaxY()<=stage.getScene().getHeight(),
+                id+" is outside the visible window: "+bounds);
+    }
+
+    private Node node(String id) {
+        // A scene change can be followed immediately by another test action before the next pulse.
+        stage.getScene().getRoot().applyCss();
+        return stage.getScene().lookup("#"+id);
+    }
     @SuppressWarnings("unchecked")
     private TableView<ParkingSlot> slots() { return (TableView<ParkingSlot>) node("dashboard-slots"); }
     private String label(String id) {

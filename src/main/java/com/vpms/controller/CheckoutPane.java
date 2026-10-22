@@ -30,6 +30,7 @@ public final class CheckoutPane extends VBox {
         details.setId("checkout-preview"); details.setWrapText(true);
         details.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         status.setId("checkout-status"); status.setWrapText(true);
+        status.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         confirm.setId("checkout-confirm"); confirm.setDisable(true);
         getChildren().addAll(title, details, confirm, status);
         writing.addListener((observable, old, value) -> updateButton());

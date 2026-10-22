@@ -17,6 +17,26 @@ confirmed they work as intended. This release finishes presentation and usabilit
 Financial rules, permissions, slot capacities and existing records are preserved.
 The build is version **1.0.0**; the database remains **1.2.0**.
 
+## Checkout and scrolling correction — 23 October 2026
+
+The `v1.0.0` tag now includes a correction for checkout details being clipped after
+background loading. Selected tabs recalculate their height when their content
+changes; dashboard pages keep their natural height and scroll when needed.
+Normal and overdue checkout confirmations remain reachable at small window sizes.
+
+Close any running VPMS window and restart from the existing project root:
+
+```powershell
+mvn clean javafx:run
+```
+
+This correction requires no database migration, reset or sample-data reload. Private
+settings and existing vehicles, visits, bills and receipts remain as configured.
+The Git history retains the original release commit; `v1.0.0` points to the corrected
+commit at the user's explicit request. Other existing clones can obtain the source
+with `git pull --ff-only`; refreshing their old local tag additionally requires
+`git fetch origin tag v1.0.0 --force`.
+
 ## Existing 0.9.0 installation: finish sample labels once
 
 The UI update works immediately after restart. Existing database rows need this
