@@ -3,7 +3,7 @@
 The login milestone adds application authentication, password provisioning and
 slot visibility. The current version also supports [vehicle-to-slot assignment](CHECKIN.md).
 Checkout and saved bills are now available through the [checkout workflow](CHECKOUT.md).
-Payment collection remains pending.
+Payments, fines/waivers, slot management and Admin reports are available in the final release.
 The existing database schema and seed data remain compatible; do not reinstall them.
 
 ## Start
@@ -30,7 +30,7 @@ you set their passwords. Their names and access are:
 | `campus.staff` | EMPLOYEE | College Main Gate / CAMPUS |
 | `market.staff` | EMPLOYEE | City Market Parking / MARKET |
 
-1. On the sign-in screen select **Set up application passwords**.
+1. On the sign-in screen expand **Setup & connection**, then select **Set up application passwords**.
 2. Enter the MySQL schema-owner username (normally `root`) and its password.
 3. Select the application username, starting with `admin`.
 4. Choose and confirm a new application password: at least 12 characters and no

@@ -1,7 +1,8 @@
 # VPMS milestone verification
 
-Latest: checkout build `0.4.0-SNAPSHOT` passed 78 tests on 20 October 2026, including
-the desktop workflow and live database permission/recovery checks described below.
+Latest: final release **1.0.0** passed **155 tests, 0 failures, 0 errors, 0 skipped**
+on 22 October 2026 at **11:44 IST**. See the final-release section below. Earlier
+sections retain their milestone observations; their then-pending work is historical.
 
 ## Login milestone — 19 October 2026
 
@@ -256,3 +257,36 @@ Final installed-source verification completed at **00:58 IST on 22 October 2026*
 with the strengthened reserved-demo-plate check and corrected wrapped-label heights.
 Final report screenshots were inspected. The normal MySQL84 service/data remained
 untouched; all mutating verification stayed inside the disposable named-pipe server.
+
+## Final UI and realistic sample labels — 22 October 2026
+
+Final installed-source verification finished at **11:44:08 IST** using Java 21,
+Maven and the isolated MySQL runner: **155 tests passed, 0 failures, 0 errors,
+0 skipped**, followed by successful `vpms-1.0.0.jar` packaging. All JDBC/desktop/
+financial/report integration options were enabled. No live project data or private
+connection settings were used by the disposable named-pipe database.
+
+The desktop workflow exercises the existing login, assignment, checkout, payments,
+vehicle history, fines/waivers, slot management and reports with the final layouts.
+New assertions cover a 70-slot view, category/status/code filtering, overdue and
+disabled results, whole-location counts during filtering and disabled-slot assignment
+protection. At a 940×680 window the assignment action and refresh-status line remain
+within the visible scene. Selected-tab sizing avoids space inherited from longer
+pages. Empty receipt/history/bill detail panes are hidden until content exists.
+Normal and compact parking layouts, login, collections, history, fines, maintenance
+and report snapshots were visually inspected; synthetic screenshots stay in ignored
+`target/ui-smoke/`. Compiled display text was checked for accidental encoding errors.
+
+SQL assertions verify fresh realistic sample registrations, repeat-safe expanded
+setup, and the legacy rename across bikes, cars, heavy vehicles, partial-payment
+examples and shared cross-location history. A conflicting registration rejects the
+entire rename without partial updates/audit rows. Applying the finalizer twice keeps
+vehicle/history/financial links and produces one rename audit per changed identity;
+rerunning expanded setup after renaming does not change financial records.
+
+The user confirmed all preceding features work as intended before this final polish.
+The new sample-label script has been verified only in the disposable database; the
+user must run it as owner on the existing database using [FINAL_RELEASE.md](FINAL_RELEASE.md).
+That owner-run local update and the final restart/presentation review are not assumed
+complete. Credentials/private settings are preserved and excluded from Git. Schema
+remains 1.2.0; no business tables or records were deleted for this release.

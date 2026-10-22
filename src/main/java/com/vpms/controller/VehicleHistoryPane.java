@@ -23,14 +23,16 @@ public final class VehicleHistoryPane extends VBox {
         plate.setId("history-plate"); plate.setPromptText("License plate, e.g. MH 12 AB 1234"); plate.setPrefWidth(310);
         search.setId("history-search"); Button clear=new Button("Clear"); clear.setId("history-clear");
         status.setId("history-status"); status.setWrapText(true);
-        visits.setId("history-visits"); visits.setPrefHeight(180);
+        visits.setId("history-visits"); Ui.fitRows(visits,3,6);
         visits.setPlaceholder(new Label("No visits to display."));
         column("Location",value -> value.locationName()+" ("+value.locationCode()+")");
         column("Slot",VehicleHistory.Visit::slot); column("Entry IST",value -> BillText.time(value.entry()));
         column("Exit IST",value -> value.exit()==null ? "Still parked" : BillText.time(value.exit()));
         column("Status",value -> VehicleHistoryText.status(history,value));
         visits.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        details.setId("history-details"); details.setEditable(false); details.setWrapText(true); details.setPrefRowCount(13);
+        details.setId("history-details"); details.setEditable(false); details.setWrapText(true); details.setPrefRowCount(9);
+        details.visibleProperty().bind(details.textProperty().isNotEmpty());
+        details.managedProperty().bind(details.visibleProperty());
         visits.getSelectionModel().selectedItemProperty().addListener((observable,old,selected) -> {
             details.setText(selected==null || history==null ? "" : VehicleHistoryText.format(history,selected));
         });
@@ -64,7 +66,7 @@ public final class VehicleHistoryPane extends VBox {
             });
         });
         plate.setOnAction(event -> { if (!search.isDisabled()) search.fire(); });
-        Label help=new Label("Admin only • Exact plate search • Select a visit for staff, duration, billing, fines, receipts and waiver details."); help.setWrapText(true);
+        Label help=new Label("Search a plate across all locations. Select a visit to view its full history."); help.setWrapText(true);help.getStyleClass().add("muted");
         getChildren().addAll(help,new HBox(10,plate,search,clear),status,visits,details);
     }
     private void column(String title, Function<VehicleHistory.Visit,String> value) {

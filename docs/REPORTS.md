@@ -1,7 +1,6 @@
 # Admin reports and presentation dataset — version 0.9.0
 
-This completes the agreed college-project feature scope. The next milestone is
-visual polish, demo preparation and final acceptance, rather than new workflows.
+This completes the agreed college-project feature scope. The final 1.0.0 polish and sample-label upgrade are described in [FINAL_RELEASE.md](FINAL_RELEASE.md).
 The application still uses schema **1.2.0**; reports need no new migration.
 
 ## Open reports
@@ -98,10 +97,11 @@ visits CAMPUS three days before setup and MARKET two days before setup. Receipts
 manual fines and waiver decisions use the actual setup time. Select the last seven
 days for a compact presentation; report totals also include any of your own activity.
 
-All added registrations start with `DEMO`. Search **DEMOHISTORY01** as Admin to show
-the two completed visits across locations. The occupied light car at each site has
-the fine/waiver examples. Display names beginning **DEMO** identify synthetic actors;
-their password hashes are NULL, so they cannot sign in. Your existing Admin/Employee
+Fresh setup uses realistic fictional registrations. Search **DL03CT7301** as Admin
+to show the two completed visits across locations. Existing 0.9.0 samples first need
+the [final label upgrade](FINAL_RELEASE.md). The occupied light car at each site has
+the fine/waiver examples. Synthetic setup actors are Karan Mehta, Arjun Singh and
+Meera Kapoor; their password hashes are NULL, so they cannot sign in. Your existing Admin/Employee
 passwords are preserved. Continue using your own accounts to demonstrate the app.
 
 Only newly created, script-marked slots with no existing visit history can become
@@ -122,7 +122,7 @@ setup rather than overwriting passwords or roles.
    per started extra hour after 12 hours; collect parking/fine amounts under Payments.
 3. Issue a manual fine, request a waiver as Employee, then approve partially or reject
    as a different Admin. Collect the remaining amount and review the saved receipt.
-4. Search DEMOHISTORY01 as Admin. Confirm Employees have no global history search.
+4. Search DL03CT7301 as Admin. Confirm Employees have no global history search.
 5. Add a slot and disable/re-enable it as Admin, preserving occupied visits.
 6. Generate one-site/all-site reports, compare collections with receipt rows and
    current balances with Payments, then export CSV.

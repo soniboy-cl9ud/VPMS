@@ -1,107 +1,86 @@
 # VPMS — Vehicle Parking Management System
 
-A Java 21, Maven, JavaFX and MySQL college project. The current milestone adds
-Admin/Employee login, local password setup and a location-scoped slot dashboard
-with persistent vehicle-to-slot assignment, checkout and saved parking bills.
-The current overstay milestone adds a 12-hour limit and INR 50 per started extra
-hour, separate from normal parking charges. The previous upgrade is the
-[overstay database migration](docs/OVERSTAY.md); current upgrade instructions are below.
+**Version 1.0.0** · Java 21 · JavaFX · Maven · MySQL 8.4 · Schema 1.2.0
 
-Version 0.6.0 adds **Payments** (Cash/UPI/Card records, partial/full settlement,
-saved receipts and recovery of interrupted requests) and an **Admin-only Vehicle
-history** search across all locations. Existing schema 1.1.0 needs no further upgrade.
+A desktop college project for managing parking across multiple locations. The final
+release provides a compact dashboard, searchable/filterable slot lists, clear status
+badges and forms that keep the selected-slot workflow easy to follow.
 
-Version 0.7.0 adds **Fines & waivers**: authorized staff can issue manual fines,
-Employees can request reductions, and a different Admin can approve fully/partially
-or reject with reasons. Fine balances, decisions and audit history persist. See
-[fine and waiver workflows](docs/FINES.md). This release also uses schema 1.1.0.
+## Features
 
-Version 0.8.0 adds **Admin-only Slot management**: create category-specific slots
-per location and enable/disable them for maintenance. Occupied disabled slots
-retain their visits and can check out normally. **Before starting this version,
-install schema 1.2.0 using [the slot upgrade instructions](docs/SLOTS.md).**
+- Admin/Employee login, local password setup and location-based access.
+- Select an available slot, enter a registration and assign the vehicle.
+- Select an occupied slot, review the estimate and confirm checkout.
+- Saved bills, partial/full Cash/UPI/Card collection records and receipts.
+- A 12-hour parking limit, then INR 50 per started extra hour, added to normal fees.
+- Manual fines, Employee waiver requests and Admin approval/rejection with reasons.
+- Admin-only vehicle history across locations, slot management, reports and CSV export.
+- Shared vehicle catalogue, preserved history and audit records in MySQL.
 
-Version 0.9.0 completes the agreed feature set with **Admin reports**, date/location
-filters, daily activity, collection breakdowns, current debt/occupancy and CSV export.
-The additive presentation setup expands each demo site toward **40 bike / 20 light
-car / 10 heavy vehicle slots**, with available, occupied, overdue and maintenance
-examples. **Follow [reports and demo setup](docs/REPORTS.md) to load the larger
-layout.** Reports use existing schema 1.2.0; no further migration is required.
-Final visual polish and presentation acceptance remain.
+The presentation layout targets **40 two-wheeler, 20 light four-wheeler and 10 heavy
+four-wheeler slots per location**, including occupied, overdue and maintenance cases.
+Existing custom/used slots are retained, so capacity can exceed 70. Registrations
+such as `DL08SA4101` and `DL03CT7301` are **fictional examples in realistic formats**.
+They do not identify verified real vehicles.
 
-See [confirmed requirements and delivery scope](docs/REQUIREMENTS.md) for the
-20 October 2026 deadline and remaining acceptance work.
+## Run
 
-## Quick start
-
-From the existing repository root (the directory containing `pom.xml`):
+From the existing repository root containing `pom.xml`:
 
 ```powershell
 mvn clean verify
 mvn javafx:run
 ```
 
-The sign-in screen opens without connecting automatically. On first use, select
-**Set up application passwords** and follow [login setup](docs/LOGIN.md). The database
-button checks connectivity and schema version without writing data. After signing
-in, select an AVAILABLE slot, enter the vehicle registration and select **Assign
-slot**. The slot becomes occupied after MySQL confirms the new parking session.
-See [slot assignment and capacity](docs/CHECKIN.md).
-For departure, select an OCCUPIED slot, review the vehicle and estimate, then
-**Confirm checkout**. The saved charge opens under **Parking bills** and the slot
-is freed. See [checkout and billing](docs/CHECKOUT.md).
-Overdue visits show a fine estimate; checkout saves the automatic fine and bill
-atomically. See [overstay policy and upgrade](docs/OVERSTAY.md).
-Select a bill and **Collect payment**, or open **Payments**. Admins can open
-**Vehicle history** and search a full plate. See [payments](docs/PAYMENTS.md) and
-[admin vehicle history](docs/VEHICLE_HISTORY.md).
+Select Java 21 and configure private `config/database.properties` using the
+[Windows setup guide](docs/SETUP.md). Do not commit credentials. On first use, expand
+**Setup & connection** on the sign-in screen to configure application passwords.
+Use application credentials to sign in; MySQL owner credentials are only for setup.
 
-See [Windows setup and milestone commit](docs/SETUP.md) for JDK/Maven configuration,
-private database settings, schema installation and verification steps.
+**Upgrading from 0.9.0:** close VPMS, follow the [final release instructions](docs/FINAL_RELEASE.md)
+to rename existing tracked sample registrations, then restart. Schema stays at 1.2.0;
+do not recreate the database or rerun seed scripts. Fresh presentation setup uses
+the new registrations automatically. [Reports and capacity setup](docs/REPORTS.md)
+explains how to add the larger sample layout if it has not already been installed.
 
-## Project structure
+## Guides
+
+| Topic | Guide |
+|---|---|
+| Setup, private connection settings | [Windows setup](docs/SETUP.md) |
+| Authentication and password setup | [Login](docs/LOGIN.md) |
+| Parking arrival and departure | [Check-in](docs/CHECKIN.md), [checkout](docs/CHECKOUT.md) |
+| Parking limit and fines | [Overstay](docs/OVERSTAY.md), [fines and waivers](docs/FINES.md) |
+| Collections and vehicle search | [Payments](docs/PAYMENTS.md), [vehicle history](docs/VEHICLE_HISTORY.md) |
+| Capacity and reporting | [Slot management](docs/SLOTS.md), [reports](docs/REPORTS.md) |
+| Data model | [Core ERD](docs/ERD.md), [database design](database/README.md) |
+| Scope, final update and observed tests | [Requirements](docs/REQUIREMENTS.md), [final release](docs/FINAL_RELEASE.md), [verification](docs/VERIFICATION.md) |
+
+## Structure
 
 ```text
-pom.xml                              Java 21 build, JavaFX, JDBC driver, JUnit
+pom.xml                              Java 21, JavaFX, JDBC driver and JUnit
 config/database.properties.example   Safe configuration template
 src/main/java/com/vpms/
-  Launcher.java                      Application entry point
-  VpmsApplication.java               JavaFX application lifecycle
-  model/                             Vehicles, users, locations, visits and bills
-  config/                            Environment/local-file configuration
-  db/                                Connection factory and manual health check
-  controller/                        Login, setup, parking and bill screens
-  service/                           Authentication, scoped workflows and billing
-  dao/                               Prepared queries and parking procedure calls
-src/main/resources/com/vpms/          Application CSS and future resources
-src/test/java/com/vpms/               Unit tests and opt-in database/UI checks
-database/                            Existing schema, seed, checks and access role
-docs/SETUP.md                        Installation and validation guide
+  Launcher.java / VpmsApplication.java   Application entry and lifecycle
+  model/                             Vehicle hierarchy and domain records
+  config/ / db/                      Private configuration and connections
+  controller/                        JavaFX screens and presentation helpers
+  service/                           Authentication and scoped workflows
+  dao/                               Prepared queries and procedure calls
+src/main/resources/com/vpms/          Application styling
+src/test/java/com/vpms/               Unit, JDBC and desktop checks
+database/                            Schema, migrations, sample setup and checks
+docs/                                Setup, workflows, ERD and verification
 ```
 
-Vehicle categories match the database: `TWO_WHEELER`, `LIGHT_FOUR_WHEELER` and
-`HEAVY_FOUR_WHEELER`. Registration numbers normalize to 4–20 uppercase ASCII letters
-or digits. Spaces and hyphens are removed. Fees belong to location-specific rate
-versions captured by parking sessions, so vehicle classes do not hardcode rates.
+`Vehicle` is abstract, with `TwoWheeler`, `LightFourWheeler` and `HeavyFourWheeler`
+subclasses. Registrations normalize to 4–20 uppercase ASCII letters/digits; spaces
+and hyphens are removed. Location rates and overstay terms are captured at entry,
+so later rate changes do not rewrite existing visits. MySQL procedures validate
+permissions and save operational changes with their audit records atomically.
 
-Admin accounts see all locations; employees see only their current assignments.
-Roles and location access are checked in MySQL for every dashboard read. Disabled
-users cannot log in or reload dashboard data. Passwords use salted bcrypt at cost
-12; NULL, plaintext and unsupported hashes cannot enable login. No passwords are
-shipped. See [login setup and verification](docs/LOGIN.md).
-
-Check-in and checkout use the existing stored procedures and authenticated actor.
-The database calculates the final bill with the captured rate and started-hour policy.
-Remaining work: final visual polish and presentation acceptance; agreed workflows are implemented.
-See [database design](database/README.md).
-
-## Build notes
-
-This is a non-modular Maven application. Run with `mvn javafx:run`; the ordinary
-JAR is not a bundled desktop installer and cannot be launched with `java -jar` yet.
-JavaFX native libraries and dependencies are resolved by Maven; a separate JavaFX
-SDK is unnecessary. Dependencies are pinned in `pom.xml` for repeatable builds.
-
-References: [OpenJFX Maven setup](https://openjfx.io/openjfx-docs/#maven),
-[JavaFX Maven plugin](https://github.com/openjfx/javafx-maven-plugin),
-[MySQL Connector/J](https://dev.mysql.com/doc/connector-j/en/).
+Payments record collections received externally; there is no payment gateway.
+Locations share one local database; independent-server synchronization is outside
+this college-project scope. The ordinary Maven JAR is not a bundled installer;
+launch with `mvn javafx:run`. JavaFX dependencies are resolved by Maven.

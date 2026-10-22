@@ -31,6 +31,7 @@ class UiSmokeTest {
                 controller = new ApplicationController(stage, backend);
                 controller.showLogin();
                 stage.show();
+                ((TitledPane)node("login-tools")).setExpanded(true);
                 click("open-password-setup");
                 assertNotNull(node("setup-save"));
                 assertEquals("", ((PasswordField) node("setup-owner-password")).getText());
@@ -307,6 +308,7 @@ class UiSmokeTest {
                 assertTrue(((TableView<?>)node("report-days")).getItems().isEmpty());
                 assertTrue(((Button)node("report-export")).isDisabled());return null;
             });
+            exerciseDenseParking(backend);
             fx(() -> { click("dashboard-logout"); return null; });
             fx(() -> {
                 assertEquals("", ((TextField) node("login-username")).getText());
@@ -346,10 +348,43 @@ class UiSmokeTest {
         }
     }
 
+    private void exerciseDenseParking(FakeBackend backend) throws Exception {
+        fx(() -> {backend.denseSlots=true;openDashboardTab("Parking slots");click("dashboard-refresh");return null;});
+        until(() -> label("dashboard-counts").contains("Total: 70"));
+        fx(() -> {
+            assertEquals(70,slots().getItems().size());
+            @SuppressWarnings("unchecked") var statuses=(ComboBox<String>)node("slot-status-filter");
+            @SuppressWarnings("unchecked") var categories=(ComboBox<String>)node("slot-category-filter");
+            statuses.setValue("Disabled");assertEquals(5,slots().getItems().size());
+            slots().getSelectionModel().selectFirst();assertTrue(((Button)node("checkin-assign")).isDisabled());
+            statuses.setValue("Overdue");assertEquals(2,slots().getItems().size());
+            assertTrue(slots().getItems().stream().allMatch(ParkingSlot::overdue));
+            statuses.setValue("All statuses");categories.setValue(VehicleCategory.LIGHT_FOUR_WHEELER.getDisplayName());
+            assertEquals(20,slots().getItems().size());text("slot-search","c-05");
+            assertEquals(1,slots().getItems().size());assertEquals("C-05",slots().getItems().getFirst().code());
+            assertTrue(label("dashboard-counts").contains("Total: 70"));
+            categories.getSelectionModel().selectFirst();text("slot-search","");
+            return null;
+        });
+        capture("final-parking");
+        fx(() -> {stage.setWidth(940);stage.setHeight(680);return null;});
+        capture("final-parking-compact");
+        fx(() -> {
+            var action=node("checkin-assign");var bounds=action.localToScene(action.getBoundsInLocal());
+            assertTrue(bounds.getWidth()>50 && bounds.getMaxX()<=stage.getScene().getWidth());
+            assertTrue(bounds.getMaxY()<=stage.getScene().getHeight());
+            var footer=node("dashboard-status");
+            assertTrue(footer.localToScene(footer.getBoundsInLocal()).getMaxY()<=stage.getScene().getHeight());
+            stage.setWidth(1136);stage.setHeight(839);backend.denseSlots=false;return null;
+        });
+    }
+
     private void openDashboardTab(String title) {
         var tabs=(TabPane)node("dashboard-tabs");tabs.getSelectionModel().select(tabs.getTabs().stream().filter(tab -> tab.getText().equals(title)).findFirst().orElseThrow());
+        if(title.equals("Fines & waivers")) ((TitledPane)node("fine-info-toggle")).setExpanded(true);
     }
-    private void openFineSection(int index) {((TabPane)node("fine-sections")).getSelectionModel().select(index);}
+    private void openFineSection(int index) {((TabPane)node("fine-sections")).getSelectionModel().select(index);
+        if(index==0) ((TitledPane)node("fine-info-toggle")).setExpanded(true);}
     private void text(String id,String value) {((TextInputControl)node(id)).setText(value);}
     private void switchUser(String name) throws Exception {
         fx(() -> {click("dashboard-logout");signIn(name,"Synthetic-ui-password!");return null;});
@@ -461,7 +496,7 @@ class UiSmokeTest {
     }
 
     private static final class FakeBackend implements VpmsBackend {
-        volatile boolean block;
+        volatile boolean block,denseSlots;
         volatile boolean rejectNext;
         volatile boolean holdWrite;
         volatile boolean rejectCheckoutOnce;
@@ -534,6 +569,18 @@ class UiSmokeTest {
                 started.countDown();
                 release.await(10, TimeUnit.SECONDS);
                 finished.countDown();
+            }
+            if(denseSlots) {
+                var result=new java.util.ArrayList<ParkingSlot>();
+                for(int kind=1;kind<=3;kind++) for(int i=1;i<=(kind==1 ? 40 : kind==2 ? 20 : 10);i++) {
+                    int occupied=kind==1 ? 12 : kind==2 ? 6 : 2;
+                    int disabled=kind==3 ? 1 : 2;
+                    var state=i<=occupied ? ParkingSlot.Availability.OCCUPIED
+                            : i<=occupied+disabled ? ParkingSlot.Availability.DISABLED : ParkingSlot.Availability.AVAILABLE;
+                    result.add(new ParkingSlot(kind*100+i,(kind==1 ? "B-" : kind==2 ? "C-" : "H-")+String.format("%02d",i),
+                            kind,VehicleCategory.values()[kind-1],state,kind==1 && i<=2));
+                }
+                return result;
             }
             return List.of(new ParkingSlot(1, "B-01", 1, VehicleCategory.TWO_WHEELER, assigned.contains(location)
                     ? ParkingSlot.Availability.OCCUPIED : ParkingSlot.Availability.AVAILABLE,

@@ -26,7 +26,7 @@ public final class CheckoutPane extends VBox {
         super(12);
         this.backend = backend; this.actor = actor; this.tasks = tasks; this.writing = writing;
         Label title = new Label("Checkout");
-        title.getStyleClass().add("heading");
+        title.getStyleClass().add("section-title");
         details.setId("checkout-preview"); details.setWrapText(true);
         details.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         status.setId("checkout-status"); status.setWrapText(true);
@@ -89,8 +89,7 @@ public final class CheckoutPane extends VBox {
                     + "\nEstimated parking charge: INR " + BillText.money(loaded.estimatedAmount())
                     + "\n" + overstayText(loaded)
                     + "\nEstimated parking + overstay: INR " + BillText.money(loaded.estimatedTotal())
-                    + "\n\nEstimate only. Final charge uses the actual checkout time. "
-                            + "Minimum one hour; started hours round up.");
+                    + "\n\nFinal charges are calculated at checkout. Started hours round up.");
             updateButton();
         }, failure -> {
             if (version != request) return;

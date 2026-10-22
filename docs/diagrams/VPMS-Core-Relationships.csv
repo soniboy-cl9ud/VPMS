@@ -1,0 +1,22 @@
+Parent,Child,Child foreign key,Referenced columns,Parent per child,Child per parent
+app_user,user_location,user_id,user_id,1,0..N
+parking_location,user_location,location_id,location_id,1,0..N
+vehicle_category,vehicle,category_id,category_id,1,0..N
+parking_location,parking_slot,location_id,location_id,1,0..N
+vehicle_category,parking_slot,category_id,category_id,1,0..N
+parking_location,parking_rate,location_id,location_id,1,0..N
+vehicle_category,parking_rate,category_id,category_id,1,0..N
+vehicle,parking_session,vehicle_id,vehicle_id,1,0..N
+parking_slot,parking_session,"slot_id,location_id,category_id","slot_id,location_id,category_id",1,0..N
+parking_rate,parking_session,"rate_id,location_id,category_id","rate_id,location_id,category_id",1,0..N
+app_user,parking_session,entered_by,user_id,1,0..N
+app_user,parking_session,exited_by,user_id,0..1,0..N
+parking_session,parking_bill,session_id,session_id,1,0..1
+parking_session,fine,session_id,session_id,1,0..N
+app_user,fine,issued_by,user_id,1,0..N
+fine,waiver_request,fine_id,fine_id,1,0..N
+app_user,waiver_request,requested_by,user_id,1,0..N
+app_user,waiver_request,decided_by,user_id,0..1,0..N
+parking_bill,payment,bill_id,bill_id,0..1,0..N
+fine,payment,fine_id,fine_id,0..1,0..N
+app_user,payment,collected_by,user_id,1,0..N

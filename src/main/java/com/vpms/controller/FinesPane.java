@@ -29,7 +29,7 @@ public final class FinesPane extends VBox {
     private final Button refresh=new Button("Refresh fines and requests");
     private final Button reviewed=new Button("Review complete — start a new fine");
     private final Label status=new Label("Select a parking location.");
-    private final TabPane sections=new TabPane();
+    private final TabPane sections=Ui.tabs();
     private ParkingLocation location;
     private FineWorkspace workspace;
     private long version,preferredFine=-1,preferredWaiver=-1;
@@ -45,7 +45,7 @@ public final class FinesPane extends VBox {
         field(fineAmount,"fine-amount","Fine amount INR");field(requestAmount,"waiver-request-amount","Requested reduction INR");field(approvalAmount,"waiver-approval-amount","Approved reduction INR");
         area(fineReason,"fine-reason");area(requestReason,"waiver-request-reason");area(decisionReason,"waiver-decision-reason");
         issue.setId("fine-issue");requestWaiver.setId("waiver-request");approve.setId("waiver-approve");reject.setId("waiver-reject");
-        fines.setId("fines-table");fines.setPrefHeight(180);
+        fines.setId("fines-table");Ui.fitRows(fines,3,6);
         column(fines,"Fine #",value -> Long.toString(value.id()));column(fines,"Vehicle",FineRecord::plate);
         column(fines,"Kind",FineRecord::kind);column(fines,"Original INR",value -> BillText.money(value.amount()));
         column(fines,"Paid INR",value -> BillText.money(value.paid()));
@@ -62,12 +62,15 @@ public final class FinesPane extends VBox {
         });
         VBox issueForm=new VBox(7,new Label("Issue a manual fine"),new Label("Parking visit"),visits,visitDetails,new Label("Amount INR"),fineAmount,new Label("Reason"),fineReason,issue);
         VBox requestForm=new VBox(7,new Label("Request a fine reduction"),new Label("Select a fine in the table above."),new Label("Amount INR"),requestAmount,new Label("Reason"),requestReason,requestWaiver);
-        HBox forms=new HBox(20,issueForm,actor.role()==UserRole.EMPLOYEE ? requestForm : new Label("Employees submit waiver requests.\nReview them under Waiver requests."));
+        issueForm.getStyleClass().add("card");requestForm.getStyleClass().add("card");
+        HBox forms=new HBox(12,issueForm);
+        if(actor.role()==UserRole.EMPLOYEE) forms.getChildren().add(requestForm);
         HBox.setHgrow(issueForm,Priority.ALWAYS);HBox.setHgrow(requestForm,Priority.ALWAYS);issueForm.setPrefWidth(420);requestForm.setPrefWidth(420);
         reviewed.setId("fine-review-complete");reviewed.setVisible(false);reviewed.setManaged(false);
         reviewed.setOnAction(event -> {unconfirmedIssue=false;notice="Review completed. A new submission creates a separate fine.";status.setText(notice);controls();});
-        Tab fineTab=new Tab("Fines",new VBox(10,fines,fineDetails,forms,reviewed));
-        waivers.setId("waivers-table");waivers.setPrefHeight(180);
+        TitledPane fineInfo=new TitledPane("Selected fine details",fineDetails);fineInfo.setId("fine-info-toggle");fineInfo.setExpanded(false);
+        Tab fineTab=new Tab("Fines",new VBox(8,fines,fineInfo,forms,reviewed));
+        waivers.setId("waivers-table");Ui.fitRows(waivers,3,6);
         column(waivers,"Request #",value -> Long.toString(value.id()));column(waivers,"Fine #",value -> Long.toString(value.fineId()));
         column(waivers,"Vehicle",WaiverRecord::plate);column(waivers,"Requested INR",value -> BillText.money(value.requestedAmount()));
         column(waivers,"Status",WaiverRecord::status);column(waivers,"Approved INR",value -> BillText.money(value.approvedAmount()));
@@ -102,7 +105,7 @@ public final class FinesPane extends VBox {
             } catch(NumberFormatException invalid) {status.setText("Enter a valid requested amount.");}
         });
         approve.setOnAction(event -> decide(true));reject.setOnAction(event -> decide(false));
-        Label help=new Label("Fines and waiver decisions preserve the original charge. Payments, approved reductions and unpaid balances are tracked separately.");help.setWrapText(true);
+        Label help=new Label("Review fines or handle waiver requests for this location.");help.setWrapText(true);help.getStyleClass().add("muted");
         getChildren().addAll(help,refresh,status,sections);controls();
     }
     private static void field(TextField field,String id,String prompt) {field.setId(id);field.setPromptText(prompt);}

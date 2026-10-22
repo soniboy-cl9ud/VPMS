@@ -27,7 +27,7 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FAIL: overdue demo examples missing';
   END IF;
   IF (SELECT COUNT(*) FROM parking_session s JOIN vehicle v ON v.vehicle_id=s.vehicle_id
-       WHERE v.registration_number='DEMOHISTORY01' AND s.exit_at IS NOT NULL)<>2 THEN
+       WHERE v.registration_number='DL03CT7301' AND s.exit_at IS NOT NULL)<>2 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='FAIL: cross-location history demo missing';
   END IF;
   IF (SELECT COUNT(*) FROM app_user WHERE username IN ('_vpms_demo_admin','_vpms_demo_campus','_vpms_demo_market') AND password_hash IS NOT NULL)>0 THEN

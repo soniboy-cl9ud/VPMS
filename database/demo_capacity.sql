@@ -36,7 +36,7 @@ main: BEGIN
   IF v_slot IS NULL THEN
     IF EXISTS(SELECT 1 FROM vehicle WHERE registration_number=p_plate)
        AND NOT EXISTS(SELECT 1 FROM vpms_demo_case WHERE plate=p_plate) THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Reserved DEMO plate already exists; inspect before setup';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Reserved sample registration already exists; inspect before setup';
     END IF;
     -- Only slots created by this script, with no existing history, can become examples.
     SELECT sl.slot_id INTO v_slot FROM parking_slot sl JOIN vpms_demo_slot d ON d.slot_id=sl.slot_id
@@ -133,9 +133,9 @@ BEGIN
   END IF;
   -- NULL password hashes mean these named synthetic actors cannot sign in.
   INSERT IGNORE INTO app_user(username,display_name,role,password_hash)
-    VALUES('_vpms_demo_admin','DEMO setup administrator','ADMIN',NULL),
-          ('_vpms_demo_campus','DEMO campus attendant','EMPLOYEE',NULL),
-          ('_vpms_demo_market','DEMO market attendant','EMPLOYEE',NULL);
+    VALUES('_vpms_demo_admin','Karan Mehta','ADMIN',NULL),
+          ('_vpms_demo_campus','Arjun Singh','EMPLOYEE',NULL),
+          ('_vpms_demo_market','Meera Kapoor','EMPLOYEE',NULL);
   IF (SELECT COUNT(*) FROM app_user WHERE username IN ('_vpms_demo_admin','_vpms_demo_campus','_vpms_demo_market')
        AND password_hash IS NULL AND is_active=1
        AND role=IF(username='_vpms_demo_admin','ADMIN','EMPLOYEE'))<>3 THEN
@@ -190,7 +190,13 @@ BEGIN
       SET v_i=1;SET v_limit=ELT(v_category,12,6,2);
       WHILE v_i<=v_limit DO
         SET v_key=CONCAT('ACTIVE-',v_location,'-',v_category,'-',v_i);
-        SET v_plate=CONCAT('DEMO',v_site,v_prefix,LPAD(v_i,2,'0'));
+        SET v_plate=CONCAT(CASE
+          WHEN v_site=1 AND v_category=1 THEN 'DL08SA'
+          WHEN v_site=2 AND v_category=1 THEN 'DL09SB'
+          WHEN v_site=1 AND v_category=2 THEN 'DL01CA'
+          WHEN v_site=2 AND v_category=2 THEN 'DL02CB'
+          WHEN v_site=1 THEN 'HR38HA' ELSE 'HR55HB' END,
+          ELT(v_category,4000,5000,6000)+v_site*100+v_i);
         CALL sp_vpms_demo_visit(v_key,v_location,v_category,v_plate,
           IF(v_i=1 AND v_category>=2,IF(v_category=2,795,870),20+v_i*25),0,'NONE',v_employee);
         SET v_i=v_i+1;
@@ -198,9 +204,9 @@ BEGIN
       SET v_category=v_category+1;
     END WHILE;
     -- One plate visits both locations on separate days; plus a partly paid bike bill.
-    CALL sp_vpms_demo_visit(CONCAT('HISTORY-',v_location),v_location,2,'DEMOHISTORY01',
+    CALL sp_vpms_demo_visit(CONCAT('HISTORY-',v_location),v_location,2,'DL03CT7301',
       IF(v_site=1,4320,2880),90,'FULL',v_employee);
-    CALL sp_vpms_demo_visit(CONCAT('PARTIAL-',v_location),v_location,1,CONCAT('DEMOPART',v_site),360,75,'PARTIAL',v_employee);
+    CALL sp_vpms_demo_visit(CONCAT('PARTIAL-',v_location),v_location,1,IF(v_site=1,'UP16BA7401','HR26BB7402'),360,75,'PARTIAL',v_employee);
     CALL sp_vpms_demo_fines(v_location,v_employee,v_admin);
     SET v_site=v_site+1;
   END WHILE;

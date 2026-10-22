@@ -26,11 +26,11 @@ public final class BillsPane extends VBox {
     private long preferredBill = -1;
 
     public BillsPane(VpmsBackend backend, AuthenticatedUser actor, BackgroundTasks tasks) {
-        super(12);
+        super(8);
         this.backend = backend; this.actor = actor; this.tasks = tasks;
         setId("bills-pane");
         table.setId("bills-table");
-        table.setPrefHeight(330); table.setPrefWidth(430); table.setMinWidth(300);
+        Ui.fitRows(table,6,10); table.setPrefWidth(430); table.setMinWidth(300);
         table.setPlaceholder(new Label("No bills for this location."));
         column("Bill #", bill -> Long.toString(bill.billId()));
         column("Vehicle", ParkingBill::registrationNumber);
@@ -38,8 +38,10 @@ public final class BillsPane extends VBox {
         column("Due INR", bill -> BillText.money(bill.totalOutstanding()));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         details.setId("bill-details");
-        details.setEditable(false); details.setWrapText(true); details.setPrefRowCount(12);
+        details.setEditable(false); details.setWrapText(true); details.setPrefRowCount(10);
         details.setPrefWidth(430); details.setMinWidth(300);
+        details.visibleProperty().bind(details.textProperty().isNotEmpty());
+        details.managedProperty().bind(details.visibleProperty());
         table.getSelectionModel().selectedItemProperty().addListener((observable, old, bill) -> {
             collect.setDisable(bill==null || bill.totalOutstanding().signum()==0);
             details.setText(bill == null ? "" : BillText.format(bill));
@@ -54,8 +56,8 @@ public final class BillsPane extends VBox {
         refresh.setOnAction(event -> refresh());
         status.setId("bills-status"); status.setWrapText(true);
         summary.setId("bill-summary"); summary.setWrapText(true);
-        Label help = new Label("Totals include parking and automatic overstay fines. Select a bill for the breakdown. Checkout does not record payment.");
-        help.setWrapText(true);
+        Label help = new Label("Select a bill to review its charges or collect payment.");
+        help.setWrapText(true);help.getStyleClass().add("muted");
         HBox body = new HBox(16, table, details);
         HBox.setHgrow(table, Priority.ALWAYS); HBox.setHgrow(details, Priority.ALWAYS);
         getChildren().addAll(help, new HBox(10,refresh,collect), status, summary, body);

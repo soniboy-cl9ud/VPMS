@@ -40,7 +40,7 @@ public final class ReportsPane extends VBox {
         status.setMinHeight(Region.USE_PREF_SIZE);summary.setMinHeight(Region.USE_PREF_SIZE);
         column(days,"Day",value -> value.day().toString(),105);column(days,"Location",ParkingReport.Day::location,170);
         column(days,"Entries",value -> ""+value.entries(),75);column(days,"Exits",value -> ""+value.exits(),70);
-        column(days,"Occupied at end*",value -> ""+value.occupiedAtEnd(),120);
+        column(days,"End occupancy*",value -> ""+value.occupiedAtEnd(),120);
         column(days,"Parking billed INR",value -> money(value.parkingBilled()),135);
         column(days,"Fines issued INR",value -> money(value.finesIssued()),125);
         column(days,"Receipts INR",value -> money(value.receipts()),115);column(days,"Waivers INR",value -> money(value.waivers()),110);
@@ -52,14 +52,14 @@ public final class ReportsPane extends VBox {
         column(current,"Disabled empty",value -> ""+value.disabled(),115);column(current,"Overdue",value -> ""+value.overdue(),80);
         column(current,"Parking due INR",value -> money(value.parkingDue()),125);column(current,"Fine due INR",value -> money(value.fineDue()),115);
         column(current,"Pending waivers",value -> ""+value.pendingWaivers(),120);
-        days.setPrefHeight(260);collections.setPrefHeight(170);current.setPrefHeight(140);
+        Ui.fitRows(days,2,7);Ui.fitRows(collections,1,4);Ui.fitRows(current,1,3);
         days.setPlaceholder(new Label("Generate a report to view daily activity."));collections.setPlaceholder(new Label("No receipts in this period."));
         current.setPlaceholder(new Label("No report loaded."));
         generate.setOnAction(event -> refresh());export.setOnAction(event -> export());
         from.valueProperty().addListener((observable,old,value) -> invalidate());
         to.valueProperty().addListener((observable,old,value) -> invalidate());
         all.selectedProperty().addListener((observable,old,value) -> invalidate());
-        getChildren().addAll(new Label("Admin reports • Dates use Indian Standard Time • Amounts are INR"),
+        getChildren().addAll(new Label("Reports • Indian Standard Time • INR"),
                 new FlowPane(12,8,new Label("From"),from,new Label("Through"),to,all),new HBox(12,generate,export),status,summary,
                 new Label("Daily activity in the selected period"),days,
                 note("* Occupied immediately before each day's end; today uses the report snapshot. Do not add daily occupancy counts together."),
@@ -69,7 +69,7 @@ public final class ReportsPane extends VBox {
                         +"Pending waiver requests do not reduce debt. Charges, receipts and waivers can occur on different days."));
         controls();
     }
-    private static Label note(String text) {var label=new Label(text);label.setWrapText(true);label.setMinHeight(Region.USE_PREF_SIZE);return label;}
+    private static Label note(String text) {return Ui.note(text);}
     private static String money(BigDecimal value) {return value.setScale(2).toPlainString();}
     private static <T> void column(TableView<T> table,String title,Function<T,String> text,double width) {
         var column=new TableColumn<T,String>(title);column.setPrefWidth(width);

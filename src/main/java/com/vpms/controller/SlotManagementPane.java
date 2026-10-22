@@ -41,7 +41,7 @@ public final class SlotManagementPane extends VBox {
         column("Enabled",value -> value.enabled() ? "Yes" : "No");column("Availability",ManagedSlot::availability);
         column("Current vehicle",value -> value.plate()==null ? "—" : value.plate());
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        table.setPrefHeight(260);table.setPlaceholder(new Label("No slots at this location. Add the first one below."));
+        Ui.fitRows(table,5,10);table.setPlaceholder(new Label("No slots at this location. Add the first one below."));
         table.getSelectionModel().selectedItemProperty().addListener((observable,old,value) -> {
             details.setText(value==null ? "Select a slot to change its maintenance setting."
                     : value.code()+" • "+(value.enabled() ? "Enabled" : "Disabled for new entries")
@@ -56,11 +56,11 @@ public final class SlotManagementPane extends VBox {
         });
         enable.setOnAction(event -> setEnabled(true));disable.setOnAction(event -> setEnabled(false));
         writing.addListener((observable,old,value) -> controls());
-        Label explanation=new Label("Add slots to the selected location. Disabled slots cannot accept new entries. "
-                +"An existing vehicle stays parked until checkout. Slot codes and categories stay fixed to preserve history.");
-        explanation.setWrapText(true);
-        getChildren().addAll(explanation,refresh,table,details,new HBox(12,enable,disable),
-                new Separator(),new Label("Add a parking slot"),code,category,add,status);
+        code.setPrefWidth(190);category.setPrefWidth(230);
+        HBox newSlot=new HBox(10,code,category,add);newSlot.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        VBox create=Ui.card(Ui.title("New slot"),newSlot);
+        getChildren().addAll(new HBox(10,refresh,enable,disable),table,details,create,
+                Ui.note("Disabled slots block new entries. Existing vehicles can still check out."),status);
         controls();
     }
     private void column(String title,Function<ManagedSlot,String> text) {

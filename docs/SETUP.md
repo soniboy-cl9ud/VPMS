@@ -1,4 +1,4 @@
-# Windows setup and first milestone
+# Windows setup
 
 The current application now opens a sign-in screen. Once the database connection
 is configured, follow [application password setup and dashboard verification](LOGIN.md).
@@ -13,6 +13,10 @@ follow the [multi-account fine/waiver guide](FINES.md).
 Version 0.9.0 adds Admin reports and CSV export on schema 1.2.0. Follow
 [REPORTS.md](REPORTS.md) to load the additive 40/20/10 presentation layout and
 mixed parking/financial examples, then demonstrate the final feature workflows.
+
+Version **1.0.0** finishes UI polish and realistic sample registrations. Existing
+0.9.0 users should follow [FINAL_RELEASE.md](FINAL_RELEASE.md); no new schema migration
+is needed. Expand **Setup & connection** on the sign-in screen for setup tools.
 
 ## 1. Use the existing repository
 

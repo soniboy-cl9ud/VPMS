@@ -149,3 +149,11 @@ migrations 001/002, the schema owner can run `demo_capacity.sql` to reach at lea
 all existing records. Newly owned slots provide occupied, overdue and maintenance
 examples. Completed cases are tracked to make repeated setup safe. Do not rerun
 the baseline seed. Demo actors have NULL password hashes and cannot sign in.
+
+## Final sample labels (1.0.0)
+
+`finalize_samples.sql` renames only tracked expanded sample vehicles to realistic
+fictional registrations, preserving their identities and financial/history links.
+Run once as owner with the app closed; it is repeat-safe and refuses collisions.
+Fresh `demo_capacity.sql` uses the final labels already. Schema remains 1.2.0.
+See [final release setup](../docs/FINAL_RELEASE.md) and the [core ERD](../docs/ERD.md).

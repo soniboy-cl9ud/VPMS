@@ -9,6 +9,9 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.collections.FXCollections;
+import javafx.collections.transformation.FilteredList;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -36,8 +39,8 @@ public final class ApplicationController implements AutoCloseable {
     public ApplicationController(Stage stage, VpmsBackend backend) {
         this.stage = stage;
         this.backend = backend;
-        stage.setMinWidth(760);
-        stage.setMinHeight(650);
+        stage.setMinWidth(940);
+        stage.setMinHeight(680);
     }
 
     public void showLogin() {
@@ -48,7 +51,7 @@ public final class ApplicationController implements AutoCloseable {
         Label status = label("Enter your application username and password.", "login-status");
         TextField username = new TextField();
         username.setId("login-username");
-        username.setPromptText("admin, campus.staff or market.staff");
+        username.setPromptText("Your username");
         PasswordField password = new PasswordField();
         password.setId("login-password");
         password.setPromptText("Application password");
@@ -86,20 +89,20 @@ public final class ApplicationController implements AutoCloseable {
             check.setDisable(true);
             status.setText("Checking database…");
             run(backend::checkDatabase, available -> {
-                status.setText(available ? "Connected. VPMS schema 1.1.0 is available."
-                        : "Database update required. Follow docs/OVERSTAY.md to install schema 1.1.0.");
+                status.setText(available ? "Connected. VPMS is ready (schema 1.2.0)."
+                        : "Database update required. Follow docs/SLOTS.md to install schema 1.2.0.");
                 check.setDisable(false);
             }, failure -> {
                 status.setText("Connection check failed. Review private configuration and database permissions.");
                 check.setDisable(false);
             });
         });
-        VBox form = new VBox(12, heading("Sign in to VPMS"),
-                label("Vehicle Parking Management System", null), new Separator(),
-                label("Username", null), username, label("Password", null), password, login, status,
-                new Separator(), label("First use? Set a password for each sample account using your MySQL "
-                        + "administrator account. These passwords are separate from vpms_app.", null), setup, check);
-        form.setMaxWidth(560);
+        VBox tools=new VBox(8,Ui.note("Manage application passwords or check the database connection."),setup,check);
+        TitledPane setupTools=new TitledPane("Setup & connection",tools);setupTools.setId("login-tools");setupTools.setExpanded(false);
+        login.setMaxWidth(Double.MAX_VALUE);
+        VBox form = Ui.card(heading("VPMS"), Ui.note("Vehicle Parking Management System"),
+                label("Username", null), username, label("Password", null), password, login, status,setupTools);
+        form.setId("login-card");form.setMaxWidth(420);
         setScreen(form);
     }
 
@@ -182,7 +185,29 @@ public final class ApplicationController implements AutoCloseable {
         Label status = label("Loading permitted locations…", "dashboard-status");
         TableView<ParkingSlot> table = new TableView<>();
         table.setId("dashboard-slots");
-        table.setPlaceholder(new Label("No slots to display."));
+        table.setPlaceholder(new Label("No slots match the current view."));
+        var slotData=FXCollections.<ParkingSlot>observableArrayList();
+        var visibleSlots=new FilteredList<>(slotData);
+        table.setItems(visibleSlots);
+        ComboBox<String> categoryFilter=new ComboBox<>();categoryFilter.setId("slot-category-filter");
+        categoryFilter.getItems().add("All categories");
+        for(var category:VehicleCategory.values()) categoryFilter.getItems().add(category.getDisplayName());
+        categoryFilter.getSelectionModel().selectFirst();categoryFilter.setPrefWidth(195);
+        ComboBox<String> statusFilter=new ComboBox<>();statusFilter.setId("slot-status-filter");
+        statusFilter.getItems().setAll("All statuses","Available","Occupied","Disabled","Overdue");
+        statusFilter.getSelectionModel().selectFirst();statusFilter.setPrefWidth(150);
+        TextField slotSearch=new TextField();slotSearch.setId("slot-search");slotSearch.setPromptText("Find a slot, e.g. C-05");slotSearch.setPrefWidth(220);
+        Runnable filterSlots=() -> {
+            table.getSelectionModel().clearSelection();
+            String text=slotSearch.getText().trim().toUpperCase(java.util.Locale.ROOT);
+            String category=categoryFilter.getValue(),state=statusFilter.getValue();
+            visibleSlots.setPredicate(slot -> (category==null || category.equals("All categories") || slot.category().getDisplayName().equals(category))
+                    && (state==null || state.equals("All statuses") || state.equals("Overdue") && slot.overdue()
+                    || slot.availability().name().equalsIgnoreCase(state)) && slot.code().toUpperCase(java.util.Locale.ROOT).contains(text));
+        };
+        categoryFilter.valueProperty().addListener((observable,old,value) -> filterSlots.run());
+        statusFilter.valueProperty().addListener((observable,old,value) -> filterSlots.run());
+        slotSearch.textProperty().addListener((observable,old,value) -> filterSlots.run());
         TableColumn<ParkingSlot, String> slotColumn = new TableColumn<>("Slot");
         slotColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().code()));
         TableColumn<ParkingSlot, String> categoryColumn = new TableColumn<>("Vehicle category");
@@ -190,11 +215,21 @@ public final class ApplicationController implements AutoCloseable {
         TableColumn<ParkingSlot, String> availabilityColumn = new TableColumn<>("Status");
         availabilityColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().availability().name()
                 + (cell.getValue().overdue() ? " • OVERDUE" : "")));
+        availabilityColumn.setCellFactory(column -> new TableCell<>() {
+            @Override protected void updateItem(String item,boolean empty) {
+                super.updateItem(item,empty);setText(null);setGraphic(null);
+                if(empty || item==null) return;
+                boolean overdue=item.contains("OVERDUE");
+                String state=overdue ? "overdue" : item.toLowerCase(java.util.Locale.ROOT);
+                Label badge=new Label(overdue ? "Overdue" : state.substring(0,1).toUpperCase(java.util.Locale.ROOT)+state.substring(1));
+                badge.getStyleClass().addAll("status-pill","status-"+state);setGraphic(badge);
+            }
+        });
         table.getColumns().add(slotColumn);
         table.getColumns().add(categoryColumn);
         table.getColumns().add(availabilityColumn);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        table.setPrefHeight(260);
+        table.setFixedCellSize(30);
         Button refresh = button("Refresh", "dashboard-refresh");
         Button logout = button("Log out", "dashboard-logout");
         logout.setOnAction(event -> showLogin());
@@ -205,7 +240,7 @@ public final class ApplicationController implements AutoCloseable {
                 ApplicationController.this.run(work, success, failure);
             }
         };
-        TabPane dashboardTabs = new TabPane();
+        TabPane dashboardTabs = Ui.tabs();
         dashboardTabs.setId("dashboard-tabs");
         dashboardTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         Tab slotsTab = new Tab("Parking slots");
@@ -227,7 +262,7 @@ public final class ApplicationController implements AutoCloseable {
             if (selected == paymentsTab) paymentsPane.refresh();
             if (selected == finesTab) finesPane.refresh();
         });
-        TabPane workflowTabs = new TabPane();
+        TabPane workflowTabs = Ui.tabs();
         workflowTabs.setId("slot-workflows");
         workflowTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         Tab assignTab = new Tab("Assign");
@@ -240,6 +275,7 @@ public final class ApplicationController implements AutoCloseable {
             logout.setDisable(busy);
             dashboardTabs.setDisable(busy);
             workflowTabs.setDisable(busy);
+            categoryFilter.setDisable(busy);statusFilter.setDisable(busy);slotSearch.setDisable(busy);
         });
         Label selectedSlot = label("Select an AVAILABLE slot in the table.", "checkin-selected-slot");
         TextField registration = new TextField();
@@ -264,7 +300,7 @@ public final class ApplicationController implements AutoCloseable {
         writing.addListener((observable, old, value) -> updateAssignmentControls.run());
         updateAssignmentControls.run();
         Consumer<Throwable> readFailure = failure -> {
-            table.getItems().clear();
+            slotData.clear();
             counts.setText("Slot data unavailable.");
             status.setText(failure instanceof SecurityException
                     ? "Access is no longer available. Log out and sign in again."
@@ -272,7 +308,7 @@ public final class ApplicationController implements AutoCloseable {
         };
         Consumer<ParkingLocation> loadSlots = location -> {
             long request = ++slotRequest;
-            table.getItems().clear();
+            slotData.clear();
             counts.setText("Loading slots…");
             if (location == null) {
                 address.setText("");
@@ -283,7 +319,7 @@ public final class ApplicationController implements AutoCloseable {
             status.setText("Loading current availability…");
             run(() -> backend.slots(actor, location.id()), slots -> {
                 if (request != slotRequest) return;
-                table.getItems().setAll(slots);
+                slotData.setAll(slots);
                 counts.setText("Total: " + slots.size() + "   Available: "
                         + count(slots, ParkingSlot.Availability.AVAILABLE) + "   Occupied: "
                         + count(slots, ParkingSlot.Availability.OCCUPIED) + "   Disabled: "
@@ -360,7 +396,7 @@ public final class ApplicationController implements AutoCloseable {
             ++slotRequest;
             locations.setDisable(true);
             refresh.setDisable(true);
-            table.getItems().clear();
+            slotData.clear();
             counts.setText("Loading permitted locations…");
             run(() -> backend.locations(actor), permitted -> {
                 locations.setValue(null);
@@ -402,27 +438,25 @@ public final class ApplicationController implements AutoCloseable {
             loadSlots.accept(value);
         });
         refresh.setOnAction(event -> loadLocations.run());
-        VBox assignmentPanel = new VBox(12, heading("Assign slot"),
-                label("1. Select an available slot.\n2. Enter the registration.\n3. Assign the vehicle.", null),
+        VBox assignmentPanel = new VBox(10, Ui.title("Assign vehicle"),
                 selectedSlot, registration, assign, assignmentStatus);
         assignTab.setContent(assignmentPanel);
         workflowTabs.setPrefWidth(330);
-        workflowTabs.setMinWidth(260);
-        HBox parkingArea = new HBox(20, table, workflowTabs);
+        workflowTabs.setMinWidth(300);
+        HBox parkingArea = new HBox(14, table, workflowTabs);
         HBox.setHgrow(table, Priority.ALWAYS);
         table.setPrefWidth(560);
-        table.setMinWidth(360);
-        table.setPrefHeight(400);
-        slotsTab.setContent(new VBox(12, parkingArea, status));
-        VBox content = new VBox(14, heading("Parking dashboard"),
-                label("Signed in: " + actor.displayName() + " • " + actor.role(), "dashboard-user"),
-                label(actor.role() == UserRole.ADMIN ? "Admin access to all parking locations."
-                        : "Employee access to assigned parking locations.", null),
-                new HBox(12, refresh, logout), label("Parking location", null), locations,
-                address, counts, dashboardTabs,
-                label("Select an available slot to assign a vehicle, or an occupied slot to review checkout. "
-                        + "Review saved charges under Parking bills and collect them under Payments."
-                        + (actor.role()==UserRole.ADMIN ? " Search plates across locations under Vehicle history." : ""), null));
+        table.setMinWidth(420);
+        table.prefHeightProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(() -> Math.max(230,Math.min(620,Math.min(stage.getHeight()-375,50+Math.max(6,visibleSlots.size())*30))),stage.heightProperty(),visibleSlots));
+        table.setMinHeight(230);table.setMaxHeight(Region.USE_PREF_SIZE);
+        slotsTab.setContent(new VBox(10,new FlowPane(10,8,slotSearch,categoryFilter,statusFilter),parkingArea,status));
+        VBox identity=new VBox(2,heading("Parking dashboard"),label(actor.displayName()+" • "+actor.role(),"dashboard-user"));
+        Region headerSpace=new Region();HBox.setHgrow(headerSpace,Priority.ALWAYS);
+        HBox header=new HBox(10,identity,headerSpace,refresh,logout);header.setAlignment(Pos.CENTER_LEFT);
+        locations.setPrefWidth(350);locations.setMaxWidth(450);
+        address.getStyleClass().add("muted");address.setMinHeight(Region.USE_PREF_SIZE);
+        HBox locationBar=new HBox(12,locations,address);locationBar.setAlignment(Pos.CENTER_LEFT);
+        VBox content = new VBox(10,header,locationBar,counts,dashboardTabs);
         setScreen(content);
         loadLocations.run();
     }
@@ -432,10 +466,15 @@ public final class ApplicationController implements AutoCloseable {
     }
 
     private void setScreen(VBox content) {
-        content.setPadding(new Insets(30));
-        ScrollPane scroll = new ScrollPane(new VBox(content));
-        scroll.setFitToWidth(true);
-        Scene scene = new Scene(scroll, 960, 780);
+        content.setPadding(new Insets(18));
+        content.setMinHeight(Region.USE_PREF_SIZE);
+        content.setFillWidth(true);
+        boolean signIn="login-card".equals(content.getId());
+        VBox wrapper=new VBox(content);wrapper.setAlignment(signIn ? Pos.CENTER : Pos.TOP_CENTER);
+        wrapper.setFillWidth(true);wrapper.setPadding(signIn ? new Insets(30) : Insets.EMPTY);
+        ScrollPane scroll = new ScrollPane(wrapper);
+        scroll.setFitToWidth(true);scroll.setFitToHeight(true);scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        Scene scene = new Scene(scroll, 1120, 800);
         var stylesheet = getClass().getResource("/com/vpms/styles/app.css");
         if (stylesheet != null) scene.getStylesheets().add(stylesheet.toExternalForm());
         stage.setScene(scene);
@@ -451,6 +490,7 @@ public final class ApplicationController implements AutoCloseable {
     private static Label label(String text, String id) {
         Label label = new Label(text);
         label.setWrapText(true);
+        label.setMinHeight(Region.USE_PREF_SIZE);
         if (id != null) label.setId(id);
         return label;
     }

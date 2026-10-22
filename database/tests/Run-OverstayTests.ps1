@@ -32,6 +32,13 @@ try {
     }
     if (-not $ready) { throw 'Isolated MySQL did not start; inspect target logs.' }
     $sqlRoot = $projectRoot.Replace('\','/')
+    # Load the real finalizer definition for the collision test without calling it yet.
+    $finalizerSource = [IO.File]::ReadAllText((Join-Path $projectRoot 'database\finalize_samples.sql'))
+    $callIndex = $finalizerSource.IndexOf('CALL sp_finalize_sample_labels()$$', [StringComparison]::Ordinal)
+    if ($callIndex -lt 0) { throw 'Sample finalizer entry point missing.' }
+    [IO.File]::WriteAllText((Join-Path $testRoot 'sample-finalizer-definition.sql'),
+        $finalizerSource.Substring(0,$callIndex) + "`nDELIMITER ;`n", [Text.UTF8Encoding]::new($false))
+    $testSqlRoot = $testRoot.Replace('\','/')
     $bootstrap = @"
 SOURCE $sqlRoot/database/schema.sql;
 SOURCE $sqlRoot/database/seed_data.sql;
@@ -55,6 +62,14 @@ SET @demo_payments=(SELECT COUNT(*) FROM vpms.payment);
 SET @demo_audit=(SELECT COUNT(*) FROM vpms.audit_log);
 SOURCE $sqlRoot/database/demo_capacity.sql;
 SOURCE $sqlRoot/database/tests/demo_capacity_test.sql;
+SOURCE $sqlRoot/database/tests/sample_labels_legacy_fixture.sql;
+SOURCE $testSqlRoot/sample-finalizer-definition.sql;
+SOURCE $sqlRoot/database/tests/sample_labels_collision_test.sql;
+SOURCE $sqlRoot/database/finalize_samples.sql;
+SOURCE $sqlRoot/database/finalize_samples.sql;
+SOURCE $sqlRoot/database/tests/sample_labels_test.sql;
+SOURCE $sqlRoot/database/demo_capacity.sql;
+SOURCE $sqlRoot/database/tests/sample_labels_test.sql;
 SOURCE $sqlRoot/database/tests/report_test_setup.sql;
 CREATE USER 'vpms_test'@'localhost' IDENTIFIED BY '$secret';
 GRANT 'vpms_runtime' TO 'vpms_test'@'localhost';

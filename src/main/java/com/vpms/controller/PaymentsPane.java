@@ -56,19 +56,21 @@ public final class PaymentsPane extends VBox {
         });
         writing.addListener((observable, old, value) -> controls());
         refresh.setOnAction(event -> refresh()); pay.setOnAction(event -> submit());
-        receipts.setId("payment-receipts"); receipts.setPrefHeight(210); receipts.setMinWidth(300); receipts.setPrefWidth(450);
+        receipts.setId("payment-receipts"); Ui.fitRows(receipts,4,7); receipts.setMinWidth(300); receipts.setPrefWidth(450);
         column("Receipt #", value -> Long.toString(value.id())); column("Vehicle", PaymentReceipt::plate);
         column("For", value -> value.kind()+" #"+value.targetId()); column("INR", value -> BillText.money(value.amount()));
         receipts.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         receipts.setPlaceholder(new Label("No recorded payments at this location."));
-        receipt.setId("payment-receipt-details"); receipt.setEditable(false); receipt.setWrapText(true); receipt.setPrefRowCount(10); receipt.setMinWidth(300); receipt.setPrefWidth(400);
+        receipt.setId("payment-receipt-details"); receipt.setEditable(false); receipt.setWrapText(true); receipt.setPrefRowCount(8); receipt.setMinWidth(300); receipt.setPrefWidth(400);
+        receipt.visibleProperty().bind(receipt.textProperty().isNotEmpty());
+        receipt.managedProperty().bind(receipt.visibleProperty());
         receipts.getSelectionModel().selectedItemProperty().addListener((observable, old, selected) -> {
             if (selected!=null) receipt.setText(ReceiptText.format(selected));
         });
         HBox form=new HBox(10, field("Amount INR", amount),field("Method", method),field("Payment reference", reference),new VBox(new Label(" "),pay));
         HBox.setHgrow(form.getChildren().get(2), Priority.ALWAYS);
         HBox evidence=new HBox(14,receipts,receipt); HBox.setHgrow(receipts,Priority.ALWAYS); HBox.setHgrow(receipt,Priority.ALWAYS);
-        Label help=new Label("Record payments received outside VPMS. Parking charges and fines use separate receipts; partial payments are allowed."); help.setWrapText(true);
+        Label help=new Label("Record a full or partial collection. Parking and fines have separate receipts."); help.setWrapText(true);help.getStyleClass().add("muted");
         getChildren().addAll(help,refresh,status,new Label("Charge to pay"),targets,balance,form,evidence);
         controls();
     }

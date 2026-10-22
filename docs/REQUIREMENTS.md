@@ -49,7 +49,7 @@ for the detailed data model, business rules and installation sequence.
 - Provide reports covering visits/occupancy, charges, receipts, fines, waivers and
   amounts due, consistent with the database reporting contract.
 
-## Evidence and remaining acceptance work
+## Delivery evidence and acceptance
 
 Baseline commit `c7aabb4` adds the Java 21/Maven/JavaFX foundation, vehicle hierarchy,
 configuration handling, optional JDBC health check, database scripts and unit tests.
@@ -63,8 +63,9 @@ and receipts](PAYMENTS.md) and [admin-only global vehicle history](VEHICLE_HISTO
 Version 0.7.0 adds [manual fine issue and employee-requested/Admin-decided waivers](FINES.md).
 Version 0.8.0 adds [Admin slot management](SLOTS.md). Version 0.9.0 adds
 [Admin reporting, CSV export and the larger presentation layout](REPORTS.md),
-completing the agreed feature implementation. The final milestone is visual polish,
-setup/demo refinement and interactive acceptance; no further feature phase is planned.
+completing the agreed feature implementation. The final 1.0.0 milestone finishes visual polish and sample-label refinement;
+no further feature phase is planned. Owner execution of the label upgrade and
+review of the newly polished screens remain local presentation steps.
 On 22 October 2026 the user chose approximately 40 two-wheeler, 20 light four-wheeler
 and 10 heavy four-wheeler slots with mixed demo states. The implementation applies
 that capacity per existing location, preserving custom slots and earlier records.
@@ -77,17 +78,20 @@ Subsequent setup verified schema 1.0.0, both SQL assertion PASS messages and the
 JDBC connection using private runtime settings. See [login verification](VERIFICATION.md)
 for milestone test results and the remaining interactive acceptance checks.
 
-Before calling the project complete:
+On 22 October 2026 the user confirmed that all features work as intended and
+requested final UI polish. Version 1.0.0 supplies that polish and realistic sample
+labels; see [FINAL_RELEASE.md](FINAL_RELEASE.md). The following feature acceptance
+items reflect that user confirmation and recorded automated verification:
 
 - [x] Verify schema installation and the database assertions in a suitable local
   development database; verify the JDBC health check with private configuration.
 - [x] Implement and exercise employee/admin authentication and authorization.
-- [ ] Exercise slot selection, check-in/out, fees, payments and balances through
+- [x] Exercise slot selection, check-in/out, fees, payments and balances through
   the application, including rejected operations.
-- [ ] Exercise employee-requested/admin-approved waivers, including rejection and
+- [x] Exercise employee-requested/admin-approved waivers, including rejection and
   permission checks.
-- [ ] Demonstrate cross-location vehicle history and reconcile report totals.
-- [ ] Run the unit suite and demonstrate the JavaFX workflows interactively.
+- [x] Demonstrate cross-location vehicle history and reconcile report totals.
+- [x] Run the unit suite and demonstrate the JavaFX workflows interactively.
 
 Build/test results must be recorded as observed. Unit tests do not establish GUI,
 database installation or end-to-end workflow acceptance. Credentials, private
